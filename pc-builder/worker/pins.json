@@ -10,10 +10,22 @@
     "bytes": 392477226
   },
   "retro": {
-    "name": "RetroRewind-6.13.4-full.zip",
-    "url": "https://cdn.update.rwfc.net/RetroRewind/zip/6.13.4-full.zip",
-    "sha256": "586b929de36018e5fc3f7ee73b0aba407730d38470d7a54b8a455dca14be7002",
-    "bytes": 1939356115
+    "version": "6.14.3",
+    "name": "RetroRewind-6.14.3-full.zip",
+    "url": "https://cdn.update.rwfc.net/RetroRewind/zip/6.14.3-full.zip",
+    "sha256": "f4430cffb2ae0cb9cb46c4c707f72610fd4c6ac625b040ecb2be15d2e0887806",
+    "bytes": 2056832123,
+    "maximum_expanded_bytes": 3221225472,
+    "code_pul": {
+      "path": "Binaries/Code.pul",
+      "bytes": 1935568,
+      "sha256": "3a0549ddd042f7004c188d6a1c9919f2ed02a89832bf146d13910f544a0924ba"
+    },
+    "riivolution_xml": {
+      "path": "xml/RetroRewind6.xml",
+      "bytes": 14384,
+      "sha256": "37854144165bb7bb5b2a10204295be9900b5a13813b2b72ea06c97b635f0bf0e"
+    }
   },
   "wfc": {
     "name": "payload.RMCPD00.bin",
