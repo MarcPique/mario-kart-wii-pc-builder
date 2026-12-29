@@ -104,4 +104,51 @@ class BuilderTests(unittest.TestCase):
             p=Path(folder);(p/'test').write_bytes(b'bad')
             with self.assertRaises(ValueError):build_game.download({'name':'test','sha256':'0'*64},p,offline=True)
 
+
+    def test_wfc_pin_has_expected_metadata(self):
+        pins = json.loads((ROOT/'worker/pins.json').read_text(encoding='utf-8'))
+        self.assertEqual(pins['wfc']['bytes'], 30720)
+        self.assertEqual(
+            pins['wfc']['sha256'],
+            'd4fdce2d21c76ce7e21173d1db679b97f13a712e8f5fa326f3d2078cfb41f058'
+        )
+
+    def test_download_accepts_payload_from_empty_cache(self):
+        import io
+        from unittest.mock import patch
+
+        payload = b'authenticated WFC payload test fixture'
+
+        class Response:
+            status = 200
+            headers = {}
+
+            def __init__(self):
+                self.stream = io.BytesIO(payload)
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                self.stream.close()
+
+            def read(self, size=-1):
+                return self.stream.read(size)
+
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Path(folder) / 'downloads'
+            pin = {
+                'name': 'payload.bin',
+                'url': 'https://example.invalid/payload',
+                'bytes': len(payload),
+                'sha256': hashlib.sha256(payload).hexdigest()
+            }
+
+            with patch('build_game.urllib.request.urlopen',
+                       return_value=Response()):
+                result = build_game.download(pin, cache)
+
+            self.assertEqual(result.read_bytes(), payload)
+            self.assertFalse(result.with_suffix('.bin.part').exists())
+
 if __name__=='__main__':unittest.main()

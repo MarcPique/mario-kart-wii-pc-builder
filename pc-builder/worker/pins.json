@@ -30,8 +30,8 @@
   "wfc": {
     "name": "payload.RMCPD00.bin",
     "url": "https://rwfc.net/api/wfc/payload?g=RMCPD00",
-    "sha256": "099097a0f85a97c348123d91438438b24b112362f1fb23c94df6a343c5366471",
-    "bytes": 28992
+    "sha256": "d4fdce2d21c76ce7e21173d1db679b97f13a712e8f5fa326f3d2078cfb41f058",
+    "bytes": 30720
   },
   "python": {
     "name": "python-3.13.17-embed-amd64.zip",
