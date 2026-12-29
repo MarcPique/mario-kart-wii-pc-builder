@@ -49,11 +49,11 @@ def download(pin,cache,offline=False):
             if attempt==2:raise
             time.sleep(attempt+1)
 
-def safe_extract(archive,destination,prefix=None):
+def safe_extract(archive,destination,prefix=None,maximum_expanded_bytes=16*1024**3):
     destination=Path(destination).resolve();destination.mkdir(parents=True,exist_ok=True)
     with zipfile.ZipFile(archive) as z:
         entries=z.infolist()
-        if len(entries)>100000 or sum(i.file_size for i in entries)>16*1024**3:raise ValueError('Archivo ZIP excesivo')
+        if len(entries)>100000 or sum(i.file_size for i in entries)>maximum_expanded_bytes:raise ValueError('Archivo ZIP excesivo')
         for item in entries:
             name=item.filename.replace('\\','/');parts=PurePosixPath(name)
             if parts.is_absolute() or '..' in parts.parts or ':' in name or (item.external_attr>>16)&0xf000==0xa000:raise ValueError('Ruta ZIP insegura')
@@ -73,6 +73,55 @@ def remove_owned(path,work):
         if p.is_symlink() or (hasattr(p,'is_junction') and p.is_junction()):raise ValueError('Enlace inesperado en el espacio de trabajo')
     if path.is_dir():shutil.rmtree(path)
     else:path.unlink()
+
+def verify_retro_pack(root,pin):
+    if not root.is_dir():raise ValueError('Estructura Retro Rewind inesperada')
+    for key,default_path in [('code_pul','Binaries/Code.pul'),('riivolution_xml','xml/RetroRewind6.xml')]:
+        spec=pin.get(key)
+        if not spec:raise ValueError('Falta el pin de integridad: '+key)
+        target=root/spec.get('path',default_path)
+        if not target.is_file():raise ValueError('Falta el archivo de Retro Rewind: '+str(target))
+        if target.stat().st_size!=spec['bytes']:raise ValueError('Tamaño inesperado: '+str(target))
+        if sha(target)!=spec['sha256']:raise ValueError('SHA256 no coincide: '+str(target))
+
+def prepare_retro(archive,work,pin):
+    retro=work/'RetroRewind6';marker=work/'retro-ready.json'
+    marker_matches=False
+    try:marker_matches=json.loads(marker.read_text(encoding='utf-8')).get('sha256')==pin['sha256']
+    except (OSError,ValueError,TypeError,AttributeError):pass
+    if marker_matches:
+        try:
+            verify_retro_pack(retro,pin)
+            return retro
+        except (OSError,ValueError):pass
+    version=pin['version']
+    emit('retro',f'Preparando Retro Rewind {version}...',30)
+    staging=work/'RetroRewind6.pending';backup=work/'RetroRewind6.previous'
+    # Recover the previous pack if an earlier interrupted update left it in the backup path.
+    if backup.exists() and not retro.exists():backup.rename(retro)
+    remove_owned(staging,work);staging.mkdir(parents=True,exist_ok=True)
+    try:
+        safe_extract(archive,staging,maximum_expanded_bytes=pin.get('maximum_expanded_bytes',16*1024**3))
+        candidate=staging/'RetroRewind6'
+        verify_retro_pack(candidate,pin)
+        if backup.exists():remove_owned(backup,work)
+        if retro.exists():retro.rename(backup)
+        try:
+            candidate.rename(retro)
+            temporary=marker.with_name(marker.name+'.tmp')
+            temporary.write_text(json.dumps({'sha256':pin['sha256'],'version':version}),encoding='utf-8')
+            os.replace(temporary,marker)
+        except Exception:
+            if retro.exists():remove_owned(retro,work)
+            if backup.exists() and not retro.exists():backup.rename(retro)
+            raise
+    except Exception:
+        if backup.exists() and not retro.exists():backup.rename(retro)
+        remove_owned(staging,work)
+        raise
+    if backup.exists():remove_owned(backup,work)
+    remove_owned(staging,work)
+    return retro
 
 def native_workspace(actual):
     """Use an ASCII alias for CMake's cmd/batch steps, as upstream LocalBuild does."""
@@ -213,11 +262,8 @@ def main(options):
             run([nod,'extract',iso,temporary,'-q'],work,log,'extract-disc');verify_disc(temporary)
             remove_owned(data,work);temporary.rename(data);disc_marker.write_text(json.dumps(signature))
         verify_disc(data)
-        retro_zip=download(PINS['retro'],cache,options.offline);retro=work/'RetroRewind6';rr_marker=work/'retro-ready.json'
-        if not rr_marker.exists():
-            emit('retro','Preparando Retro Rewind 6.13.4...',30);remove_owned(retro,work);safe_extract(retro_zip,work)
-            if not (retro/'Binaries/Code.pul').is_file():raise ValueError('Estructura Retro Rewind inesperada')
-            rr_marker.write_text(json.dumps({'sha256':PINS['retro']['sha256']}))
+        retro_zip=download(PINS['retro'],cache,options.offline)
+        retro=prepare_retro(retro_zip,work,PINS['retro'])
         wfc=download(PINS['wfc'],cache,options.offline);(work/'RetroWfc/binary').mkdir(parents=True,exist_ok=True);shutil.copy2(wfc,work/'RetroWfc/binary/payload.RMCPD00.bin')
         apply_sources(work,payload)
         assets=work/'Install/BuildWorkspace/Assets';assets.mkdir(exist_ok=True)
@@ -260,7 +306,7 @@ def main(options):
         (dest/'portable.txt').write_text('Keep Mario Kart Wii.exe, GameData and UserData together.\n')
         for name in ['LICENSE','THIRD-PARTY-NOTICES.md','GAME-README.txt']:
             if (payload/name).exists():shutil.copy2(payload/name,dest/('LEEME.txt' if name=='GAME-README.txt' else name))
-        report={'builder_version':PINS['version'],'game_id':'RMCP01','retro_rewind':'6.13.4','native_sha256':sha(old/'Install/RetroRewind/RetroRewind.exe'),'game_exe':str(dest/'Mario Kart Wii.exe'),'language':options.language,'created_at':time.time(),'game_files_uploaded':False}
+        report={'builder_version':PINS['version'],'game_id':'RMCP01','retro_rewind':PINS['retro']['version'],'native_sha256':sha(old/'Install/RetroRewind/RetroRewind.exe'),'game_exe':str(dest/'Mario Kart Wii.exe'),'language':options.language,'created_at':time.time(),'game_files_uploaded':False}
         (dest/'mkwii-pc-install.json').write_text(json.dumps(report,indent=2))
         desktop=None
         if options.desktop_dir:desktop=desktop_exe(dest/'Mario Kart Wii.exe',Path(options.desktop_dir),dest)

@@ -1,4 +1,4 @@
-import unittest,tempfile,zipfile,sys,struct,argparse,os
+import unittest,tempfile,zipfile,sys,struct,argparse,os,json,hashlib
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'worker'))
@@ -28,6 +28,38 @@ class BuilderTests(unittest.TestCase):
             build_game.apply_sources(work,payload)
             self.assertEqual(target.stat().st_mtime_ns,timestamp)
 
+    def test_retro_pack_cache_refreshes_when_archive_pin_changes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);work=root/'work';work.mkdir();(work/'.mkwii-builder-workspace').touch()
+            old=work/'RetroRewind6/Binaries';old.mkdir(parents=True);(old/'Code.pul').write_bytes(b'old code')
+            marker=work/'retro-ready.json';marker.write_text(json.dumps({'sha256':'old-archive'}))
+            code=b'new 6.14.3 code';xml=b'new 6.14.3 XML';archive=root/'retro.zip'
+            with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
+                z.writestr('RetroRewind6/Binaries/Code.pul',code)
+                z.writestr('RetroRewind6/xml/RetroRewind6.xml',xml)
+            pin={'version':'6.14.3','sha256':'new-archive','maximum_expanded_bytes':1024,
+                 'code_pul':{'path':'Binaries/Code.pul','bytes':len(code),'sha256':hashlib.sha256(code).hexdigest()},
+                 'riivolution_xml':{'path':'xml/RetroRewind6.xml','bytes':len(xml),'sha256':hashlib.sha256(xml).hexdigest()}}
+            result=build_game.prepare_retro(archive,work,pin)
+            self.assertEqual((result/'Binaries/Code.pul').read_bytes(),code)
+            self.assertEqual((result/'xml/RetroRewind6.xml').read_bytes(),xml)
+            self.assertEqual(json.loads(marker.read_text())['sha256'],'new-archive')
+
+    def test_retro_pack_bad_code_hash_preserves_previous_cache(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);work=root/'work';work.mkdir();(work/'.mkwii-builder-workspace').touch()
+            old=work/'RetroRewind6/Binaries';old.mkdir(parents=True);(old/'Code.pul').write_bytes(b'old code')
+            marker=work/'retro-ready.json';marker.write_text(json.dumps({'sha256':'old-archive'}))
+            code=b'bad code';xml=b'new XML';archive=root/'retro.zip'
+            with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
+                z.writestr('RetroRewind6/Binaries/Code.pul',code)
+                z.writestr('RetroRewind6/xml/RetroRewind6.xml',xml)
+            pin={'version':'6.14.3','sha256':'new-archive','maximum_expanded_bytes':1024,
+                 'code_pul':{'path':'Binaries/Code.pul','bytes':len(code),'sha256':'0'*64},
+                 'riivolution_xml':{'path':'xml/RetroRewind6.xml','bytes':len(xml),'sha256':hashlib.sha256(xml).hexdigest()}}
+            with self.assertRaisesRegex(ValueError,'SHA256 no coincide'):
+                build_game.prepare_retro(archive,work,pin)
+            self.assertEqual((work/'RetroRewind6/Binaries/Code.pul').read_bytes(),b'old code')
     def test_archive_round_trip(self):
         with tempfile.TemporaryDirectory() as folder:
             path=Path(folder)/'example.szs';files={'bg/ctrl/test.brctr':b'local mock resource','message/own.txt':'Español'.encode()}
@@ -71,5 +103,52 @@ class BuilderTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             p=Path(folder);(p/'test').write_bytes(b'bad')
             with self.assertRaises(ValueError):build_game.download({'name':'test','sha256':'0'*64},p,offline=True)
+
+
+    def test_wfc_pin_has_expected_metadata(self):
+        pins = json.loads((ROOT/'worker/pins.json').read_text(encoding='utf-8'))
+        self.assertEqual(pins['wfc']['bytes'], 30720)
+        self.assertEqual(
+            pins['wfc']['sha256'],
+            'd4fdce2d21c76ce7e21173d1db679b97f13a712e8f5fa326f3d2078cfb41f058'
+        )
+
+    def test_download_accepts_payload_from_empty_cache(self):
+        import io
+        from unittest.mock import patch
+
+        payload = b'authenticated WFC payload test fixture'
+
+        class Response:
+            status = 200
+            headers = {}
+
+            def __init__(self):
+                self.stream = io.BytesIO(payload)
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                self.stream.close()
+
+            def read(self, size=-1):
+                return self.stream.read(size)
+
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Path(folder) / 'downloads'
+            pin = {
+                'name': 'payload.bin',
+                'url': 'https://example.invalid/payload',
+                'bytes': len(payload),
+                'sha256': hashlib.sha256(payload).hexdigest()
+            }
+
+            with patch('build_game.urllib.request.urlopen',
+                       return_value=Response()):
+                result = build_game.download(pin, cache)
+
+            self.assertEqual(result.read_bytes(), payload)
+            self.assertFalse(result.with_suffix('.bin.part').exists())
 
 if __name__=='__main__':unittest.main()
