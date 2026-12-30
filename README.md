@@ -2,217 +2,252 @@
 
 ![Mario Kart Wii PC Builder](docs/hero.svg)
 
-[![Descargar 1.2.0](https://img.shields.io/badge/Descargar-1.2.0-009bd7?style=for-the-badge)](https://github.com/MarcPique/mario-kart-wii-pc-builder/releases/download/v1.2.0/MKWii-PC-Builder.exe)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-1478c8?style=for-the-badge&logo=windows)
-![Tu disco](https://img.shields.io/badge/ISO-local-343c4a?style=for-the-badge)
-[![Online habilitado](https://img.shields.io/badge/Online-HABILITADO%20%C2%B7%201--2%20jugadores-27ae60?style=for-the-badge)](#online-habilitado)
-[![Licencia](https://img.shields.io/badge/Licencia-GPL--3.0-56a85b?style=for-the-badge)](LICENSE)
+![Your own disc](https://img.shields.io/badge/Source-Your%20own%20PAL%20disc-343c4a?style=for-the-badge)
+![Retro WFC](https://img.shields.io/badge/Retro%20WFC-Online-27ae60?style=for-the-badge)
+[![License](https://img.shields.io/badge/License-GPL--3.0-56a85b?style=for-the-badge)](LICENSE)
 
-### Tu disco de Mario Kart Wii. Tu juego de Windows.
+### Your Mario Kart Wii disc. Your Windows game.
 
-![Menú original: Online para uno o dos jugadores](docs/screenshots/online-two-menu.png)
+![Mario Kart Wii online menu](docs/screenshots/online-two-menu.png)
 
-**Selecciona tu imagen PAL → compila en tu PC → abre WiiCompiled Launcher desde el menú Inicio o el escritorio.**
+**Choose your PAL disc image → build locally on your PC → play with WiiCompiled Launcher.**
 
-**[⬇ Descargar para Windows · 1.2.0](https://github.com/MarcPique/mario-kart-wii-pc-builder/releases/download/v1.2.0/MKWii-PC-Builder.exe)**
-
-[Capturas](#capturas) · [Instalación](#instalación) · [Idiomas](#15-idiomas-sin-reiniciar) · [Online](#online-habilitado) · [Texturas](#paquetes-de-texturas-de-dolphin) · [Cambios](CHANGELOG.md)
+[Releases](https://github.com/DGame97/mario-kart-wii-pc-builder/releases) · [Screenshots](#screenshots) · [Installation](#installation) · [Features](#game-and-runtime-features) · [Build from source](#building-the-installer)
 
 </div>
 
-Este builder genera una instalación nativa para Windows a partir de **tu propio disco PAL RMCP01**, con opciones de PC integradas en los menús del juego. El instalador público **no contiene la ROM, el juego recompilado, partidas ni claves de consola**.
+This fork builds a native Windows version of Mario Kart Wii from **your own PAL RMCP01 disc image**. PC settings are integrated into the game's menus. The public installer does **not** contain the game ROM, a prebuilt game, save files, or console keys.
 
-**✅ Online habilitado para uno o dos jugadores por PC:** login, amigos y salas integrados en el propio juego, sin cerrar ni cambiar de ejecutable. Las salas se consultan al iniciar y se actualizan automáticamente cada **40 segundos**.
+> **Fork development status:** the WiiCompiled Launcher and Builder changes described below are on the `wiicomplied-launcher-updates` branch and are still being validated by GitHub Actions. This fork has not published its own installer release yet. Check the [Actions page](https://github.com/DGame97/mario-kart-wii-pc-builder/actions) for build status and [Releases](https://github.com/DGame97/mario-kart-wii-pc-builder/releases) for published downloads.
 
-> **Versión 1.2.0:** Online para uno o dos jugadores, distribución Nintendo, My Stuff y cambio de partida desde el juego. [Notas y SHA-256](https://github.com/MarcPique/mario-kart-wii-pc-builder/releases/tag/v1.2.0).
+## What's new in this fork
 
-## Lo que incluye
+### WiiCompiled Launcher
 
-| Función | Incluido en 1.2.0 |
+This fork introduces a dedicated, self-contained Windows Launcher for managing a Mario Kart Wii PC installation.
+
+- **Home dashboard:** detects the selected installation and displays the base game, Retro Rewind content, and PC build status.
+- **Game launch options:** launch Retro Rewind or the base game, or choose another compatible game folder.
+- **Build verification and repair:** inspect the installed native build and use the existing repair workflow when files or build inputs need attention.
+- **Separate update areas:** Retro Rewind content updates and native PC build maintenance are handled as separate tasks.
+- **Settings interface:** view and edit audio, graphics, gameplay, controller, and connectivity preferences stored in the runtime's `Config.toml`.
+- **Portable-installation handling:** safer detection of older portable layouts and more careful resolution of the configuration file location. The Launcher avoids guessing when an old installation is ambiguous.
+- **Diagnostics:** installation status, activity information, and Launcher logs.
+
+The Launcher is published as a self-contained Windows application, so users do not need to install .NET separately.
+
+**Update-channel note:** the Launcher currently manages Retro Rewind content through the official Retro Rewind feed. Automatic self-updating of WiiCompiled Launcher from this fork's GitHub Releases is **not implemented yet**. The Builder's **Add / Update Launcher** button currently installs the Launcher bundled inside that Builder version; it does not yet download the newest Launcher release.
+
+The targeted-patch catalogue is also not configured yet, so the Launcher does not claim that independently downloadable runtime patches are available.
+
+### PC Builder improvements
+
+- **English and Spanish interface:** switch the Builder's interface language independently of the selected in-game language.
+- **Automatic build-worker allocation:** estimate a suitable translated C++ compile pool using logical CPU count, total physical memory, and currently available memory.
+- **Manual worker override:** retain an explicit worker-count option for users who want to control parallelism themselves.
+- **Launcher integration:** install WiiCompiled Launcher during a new build, or add it to a compatible existing installation using **Add / Update Launcher**.
+- **Shortcuts:** create a Start Menu shortcut and optionally a desktop shortcut.
+- **Existing-installation safety:** adding the Launcher does not rebuild the game or replace `GameData`, `UserData`, `Config.toml`, or Retro Rewind content.
+
+### Runtime and installation improvements
+
+- Shared runtime configuration handling for audio, graphics, gameplay, controller, and connectivity settings.
+- Safer TOML updates designed to preserve unrelated settings and existing comments.
+- Better handling of portable installations and their `UserData/Config.toml` location.
+- More installation, configuration, controller, and portable-layout self-tests.
+- Improved controller defaults and automatic player assignment for connected gamepads.
+
+These are development-branch changes, not a claim that a new public release has already passed CI. The fork's first installer release will be published after the workflow and resulting executable have been checked.
+
+## Game and runtime features
+
+| Area | Features |
 |---|---|
-| 🏁 Presentación original | Ventana **Mario Kart Wii**, icono en EXE, ventana y barra de tareas; preparación inicial en segundo plano |
-| ⚙️ Opciones avanzadas | Integradas en **Opciones y pausa**, con controles, fuentes y animaciones nativos |
-| 🖥️ Pantalla y gráficos | Presets, resolución interna y de ventana, **16 formatos**, V-Sync, MSAA y anisotropía |
-| 🌍 Idiomas | **15 idiomas**, incluidos catalán, gallego, euskera y andalûh; cambio inmediato |
-| 🎮 Mandos | Hasta **4 jugadores locales**, asignación automática J1–J4 y reasignación desde el juego |
-| 🌐 Online habilitado | **Online**, uno o dos jugadores por PC, login, amigos y selector de salas; consulta inicial y refresco cada **40 segundos** |
-| 🏎️ Retro Rewind | Circuitos adicionales y variantes de personajes utilizables también en carreras locales |
-| 🎨 Texturas de Dolphin | **PNG, DDS, ZIP y 7z**; activar, desactivar y recargar sin reiniciar; originales donde falte una textura |
-| 🚪 Salir al escritorio | Botón en el menú principal con confirmación original y **Cancelar** seleccionado inicialmente |
-| 🎵 My Stuff y partidas | Cinco modos originales, preparación en segundo plano y cambio confirmado de banco sin reiniciar el EXE |
-| 📦 Instalación | WiiCompiled Launcher incluido, acceso directo del menú Inicio y opción de escritorio; modo para añadirlo a instalaciones existentes sin recompilar |
+| Original presentation | Mario Kart Wii window title and icon, with initial preparation performed in the background |
+| In-game PC settings | Native in-game options and pause-menu integration |
+| Display and graphics | Original Wii, Low, Medium, High, Ultra, and Custom presets; windowed, borderless, and fullscreen modes; V-Sync, bloom, MSAA, anisotropic filtering, sharpening, and 60/120 interpolation options |
+| Aspect ratios | 16 formats, including 4:3, 16:9, 21:9, 32:9, 48:9, and Auto |
+| Languages | 15 languages, with immediate in-game switching |
+| Controllers | Up to four local players, automatic J1–J4 assignment, and in-game reassignment |
+| Retro Rewind | Retro Rewind 6.14.3 content, additional tracks, and custom character variants |
+| Retro WFC | Online play for one or two local players per PC, with login, friends, and room selection |
+| Dolphin texture packs | PNG, DDS, ZIP, and 7z texture files; enable, disable, and reload without restarting |
+| My Stuff and save banks | Five original My Stuff modes and confirmed switching between the two save banks without restarting the game process |
+| Desktop exit | Native confirmation dialog, with Cancel selected by default |
 
-El icono completo se obtiene **localmente del banner de tu disco**. La integración usa Retro Rewind **6.14.3**, incluido su contenido adicional y sus cambios de jugabilidad.
+The game's icon is extracted locally from the banner on the user's own disc. No game image is sent to this project.
 
-### 15 idiomas sin reiniciar
+## 15 languages without restarting
 
 **Español · English · Français · Deutsch · Italiano · Nederlands · Čeština · Suomi · Русский · Türkçe · Español LA · Català · Galego · Euskara · Andalûh**
 
-El cambio actualiza los textos del juego, Retro Rewind y las opciones de PC **al instante**, incluidos los menús ya abiertos. Solo utiliza las fuentes existentes. Las voces y el texto integrado en imágenes no cambian. Los avisos enviados por el servidor de Retro WFC se muestran en su idioma original y pueden estar en inglés.
+Changing the language updates the game's text, Retro Rewind text, and PC options immediately, including menus that are already open. Existing fonts are used. Voice audio and text embedded in images are not translated. Notices sent by the Retro WFC server remain in the language supplied by that server and may be in English.
 
-**Idiomas revisados en 1.2.0:** catálogo de **92 textos de PC por idioma (1.380 entradas)** y **1.543 fragmentos de juego por idioma** en catalán, gallego y euskera. La revisión final corrige además acrobacias, invitaciones, plurales, instrucciones y nombres de circuitos. Los tres idiomas pasan a estado **revisado**, sin asteriscos ni aviso beta en el juego o instalador. La generación de un paquete de publicación exige cobertura completa de la revisión y validación de fuentes, botones y variables.
+The existing 1.2.0 localization work includes a catalogue of 92 PC strings per language (1,380 entries total) and 1,543 game-text fragments per language for Catalan, Galician, and Basque. Those three language sets received contextual review after automated translation. Andalûh is an EPA transcription of Spanish. These are unofficial translations and are not certified by native-language reviewers. See [localization scope and checks](docs/LOCALIZATION.md).
 
-Catalán, gallego y euskera tienen **origen automático con revisión contextual posterior**, documentado en el paquete. Los otros idiomas conservan los textos de Retro Rewind con el catálogo de PC revisado. **Andalûh es una transcripción EPA del español.** Japonés y coreano no se ofrecen por falta de caracteres en las fuentes existentes. Son traducciones no oficiales, sin certificación por hablantes nativos; pueden recibir correcciones. [Procedencia, alcance y comprobaciones](docs/LOCALIZATION.md).
+## Display and graphics
 
-### Pantallas y calidad gráfica
+Available presets are **Original Wii, Low, Medium, High, Ultra, and Custom**. Display modes include windowed, borderless, and fullscreen. Options include internal and window resolution, V-Sync, an FPS counter, bloom, 4x MSAA, anisotropic filtering, sharpening, and 60/120 interpolation.
 
-Presets **Original Wii, Bajo, Medio, Alto, Ultra y Personalizado**. Modos ventana, sin bordes y pantalla completa; resolución interna y de ventana, V-Sync, contador FPS, bloom, MSAA 4x, anisotropía, nitidez e interpolación 60/120. También hay opciones de vibración y silencio.
+The 16 aspect-ratio choices are Auto, 4:3, 5:4, 3:2, 16:10, 16:9, 1.85:1, 2:1, 21:9, 43:18 (3440×1440), 64:27 (2560×1080), 32:10, 32:9, 48:9, 1:1, and 9:16.
 
-**16 formatos:** Automático, 4:3, 5:4, 3:2, 16:10, 16:9, 1.85:1, 2:1, 21:9, 43:18 —3440×1440—, 64:27 —2560×1080—, 32:10, 32:9, 48:9, 1:1 y 9:16.
+The full selector is under **Advanced Options → Display → Aspect Ratio**. Auto follows the window size. Fixed formats preserve the selected proportions and use letterboxing where appropriate. The camera adapts to the selected format. Internal resolution has its own page.
 
-El selector completo está en **Opciones avanzadas → Pantalla → Formato**, en la fila inferior. Los tres botones de **Formato rápido** son accesos directos. Automático sigue la ventana; los formatos fijos mantienen las proporciones con bandas cuando corresponde. La cámara se adapta al formato. La resolución interna tiene su propia página.
+Aspect ratio, MSAA, and anisotropic filtering can be changed without restarting. Bloom is applied when a scene loads. The 16 formats and a 32:9 race have been tested on a limited set of hardware; this does not certify every monitor or GPU combination.
 
-Formato, MSAA y anisotropía se pueden cambiar sin reiniciar. Bloom se aplica al cargar una escena. Se han recorrido los 16 formatos y probado una carrera a 32:9; las pruebas se hicieron en una GPU y en ventanas de prueba, sin certificar todos los monitores o tarjetas gráficas.
+## Controllers and local multiplayer
 
-### Mandos y multijugador local
+When the game starts or a controller is connected or disconnected, physical gamepads are assigned to **J1, J2, J3, and J4** before the keyboard. Existing device order is preserved and free player slots are filled. **If no gamepad is connected, the keyboard controls J1.**
 
-Al abrir el juego o conectar/desconectar dispositivos, los mandos ocupan automáticamente **J1, J2, J3 y J4**, antes que el teclado, conservando su orden relativo y rellenando puestos libres. **Sin mando, el teclado controla J1.** En **Opciones avanzadas → Mandos**, selecciona el dispositivo y pulsa **Asignar** en el jugador deseado; **Vaciar** libera su puesto. La reasignación manual se conserva hasta el siguiente cambio de dispositivos o arranque.
+Under **Advanced Options → Controllers**, select a device and assign it to the desired player. The clear action releases a slot. Manual assignments remain until the controller roster changes or the game is restarted.
 
-El selector reconoce familias **DualSense, DualShock, Xbox, Switch Pro, Joy-Con y mandos Switch genéricos**. El panel inferior muestra el **nombre completo del modelo**, y cada fila permite consultar su asignación. La identidad del dispositivo se mantiene al desconectar y volver a conectar. Se ha verificado un **DualSense Edge por Bluetooth**, además de pruebas con mandos virtuales, cuatro jugadores y conexión/desconexión en vivo. Otros modelos y cuatro mandos físicos simultáneos necesitan pruebas en esos dispositivos.
+The selector recognizes DualSense, DualShock, Xbox, Switch Pro, Joy-Con, and generic Switch controller families. It displays the full detected device name and retains device identity across disconnect/reconnect events. A DualSense Edge over Bluetooth has been tested, along with virtual-controller, four-player, and live connection/disconnection scenarios. Other models and four simultaneous physical controllers still need testing on those devices.
 
-**Distribución Nintendo predeterminada:** A a la derecha, B abajo, X arriba e Y a la izquierda. En **DualSense/DualShock, círculo acepta y acelera; X vuelve y frena; triángulo es X y cuadrado es Y**. Se corrigen también los antiguos valores predeterminados guardados. Las asignaciones personalizadas explícitas se conservan.
+The default face-button layout follows Nintendo's arrangement: A on the right, B at the bottom, X at the top, and Y on the left. For DualSense/DualShock, Circle accepts and accelerates; Cross backs out and brakes; Triangle maps to X; Square maps to Y. Old saved defaults are corrected while explicit custom bindings are preserved.
 
-### Circuitos y personajes de Retro Rewind
+## Retro Rewind tracks and character variants
 
-Incluye el contenido de **Retro Rewind 6.14.3**, con circuitos adicionales y variantes de personajes. Para mostrar todos los circuitos: **Un jugador → Ajustes → Carrera → Selección de pistas → Todas las pistas**. Esta opción ya se activa al crear ajustes nuevos; los ajustes existentes se conservan.
+The build integrates **Retro Rewind 6.14.3**, including its additional tracks and gameplay changes. To display the full track list, use **Single Player → Settings → Race → Track Selection → All Tracks**. This option is enabled for new settings; existing user settings are preserved.
 
-Los **personajes personalizados también se usan en las carreras locales**: selecciona un personaje y pulsa **L/R** para elegir su variante antes de confirmar —**L1/R1** en DualSense con la configuración predeterminada—. Se ha verificado **Mario (Fire) en Grand Prix**, además de la pantalla de selección. Se utilizan las variantes incluidas en el pack instalado.
+Custom character variants can also be used in local races. Select a character and press **L/R** to choose a variant before confirming. With the default DualSense mapping, use **L1/R1**. Mario (Fire) has been checked in Grand Prix as well as on the character selection screen. Available variants depend on the installed pack.
 
-### Paquetes de texturas de Dolphin
+## Dolphin texture packs
 
-1. Copia tus **PNG/DDS sueltos o archivos ZIP/7z** en `UserData/Load/Textures/RMCP01/`. También se admite `RMC/` para paquetes sin región.
-2. Conserva los nombres de Dolphin **`tex1_...`** y las carpetas del paquete; pueden estar anidadas.
-3. Abre **Opciones avanzadas → Paquetes de texturas**, activa **Texturas** y pulsa **Recargar**. El botón **Carpeta → Abrir** abre la ubicación correspondiente.
+1. Copy loose **PNG/DDS** textures or **ZIP/7z** archives into <code>UserData/Load/Textures/RMCP01/</code>. The <code>RMC/</code> folder is also supported for packs without a region-specific folder.
+2. Keep Dolphin's **<code>tex1_...</code>** filenames and the pack's folder structure. Nested folders are supported.
+3. Open **Advanced Options → Texture Packs**, enable textures, and select **Reload**. The folder button opens the relevant location.
 
-Los ZIP y 7z se importan **en segundo plano al arrancar o recargar**, sin reiniciar el juego ni instalar 7-Zip por separado. Se admite la estructura de paquetes de recursos de Dolphin. Los PNG/DDS sueltos tienen prioridad sobre los comprimidos. El menú muestra el estado y el número de texturas; las importaciones completas se guardan en caché.
+ZIP and 7z archives are imported in the background at startup or reload. You do not need to restart the game or install 7-Zip separately. Loose PNG/DDS files take priority over compressed files. The menu displays the import status and texture count; completed imports are cached.
 
-**Si falta una textura, está dañada o no es compatible, se usa la original en esa parte.** Puedes desactivar o retirar el paquete y recargar para volver a los originales. Los archivos del juego no se sobrescriben y no se incluye ni descarga ningún pack. RAR debe extraerse antes; los archivos cifrados no se importan. [Carpetas, compatibilidad y límites](docs/TEXTURE-PACKS.md).
+If a texture is missing, damaged, or unsupported, the original texture is used for that part. Disable or remove a pack and reload to return to the originals. Game files are not overwritten, and no texture pack is included or downloaded by this project. RAR archives must be extracted first; encrypted archives are not imported. See [texture-pack folders, compatibility, and limits](docs/TEXTURE-PACKS.md).
 
-### Presentación y salida
+## Screenshots
 
-El juego conserva su presentación y menús originales. La preparación inicial se realiza en segundo plano; no aparece la pantalla de WiiCompiled. El nombre de la ventana es **Mario Kart Wii** y el icono completo se obtiene localmente del banner del disco para el EXE, la ventana y la barra de tareas.
+These are screenshots from local tests of the Builder, in-game menus, and races. Screenshots are stored in `docs/screenshots/`.
 
-**Salir al escritorio** aparece en el menú principal con la confirmación nativa: **Cancelar** es la opción inicial, **B** vuelve al juego y confirmar **Salir** cierra la aplicación.
+<p align="center">
+  <img src="docs/screenshots/installer.png" width="800" alt="Mario Kart Wii PC Builder installer">
+</p>
 
-## Instalación
-
-1. Descarga **[MKWii-PC-Builder.exe · 1.2.0](https://github.com/MarcPique/mario-kart-wii-pc-builder/releases/download/v1.2.0/MKWii-PC-Builder.exe)** desde Releases.
-2. Selecciona tu imagen **ISO, WBFS o RVZ** de Mario Kart Wii **PAL RMCP01**.
-3. Elige la carpeta de instalación y pulsa **Compilar e instalar**. El instalador incluye WiiCompiled Launcher y crea un acceso directo en el menú Inicio, además del acceso directo de escritorio opcional.
-4. Abre **WiiCompiled Launcher** para iniciar el juego, revisar la instalación y gestionar las actualizaciones.
-
-Para una instalación Recomp existente, usa **Añadir / actualizar Launcher**: selecciona la carpeta que contiene `Mario Kart Wii.exe` y `GameData`. Esta opción añade el Launcher y sus accesos directos sin recompilar el juego ni reemplazar `GameData`, `UserData`, `Config.toml` o Retro Rewind.
-
-No necesitas instalar Python, .NET, Visual Studio ni Dolphin. El instalador lleva su propio entorno y descarga las herramientas verificadas de WiiCompiled y Retro Rewind. La traducción y compilación se realizan en tu ordenador. No se envía la imagen del disco.
-
-**Requisitos:** Windows 10/11 x64, CPU con AVX2, GPU compatible con D3D12, Internet y **20 GiB libres** para la compilación. Se recomiendan 16 GiB de RAM. Puede tardar varios minutos según el equipo y las descargas.
-
-> El EXE del escritorio arranca la instalación elegida; los datos permanecen en esa carpeta. Si ya existe un archivo con ese nombre en el escritorio, se conserva y se utiliza otro nombre.
-
-## Capturas
-
-Capturas reales de las pruebas locales: instalador, menús nativos y carreras. Se han seleccionado pantallas sin códigos de amigo ni datos personales.
-
-<p align="center"><img src="docs/screenshots/installer.png" width="800" alt="Elige tu disco, carpeta e idioma y compila el juego"></p>
-
-| Menú original, Online y salida al escritorio | Opciones de pantalla y selector de formato |
+| Main menu and online | Display and aspect-ratio settings |
 |---|---|
-| ![Menú principal con Online y Salir al escritorio](docs/screenshots/online-two-menu.png) | ![Pantalla con Formato en la fila inferior](docs/screenshots/advanced-options.png) |
-| **Opciones avanzadas en la pausa** | **Ajustes durante una carrera pausada** |
-| ![Opciones avanzadas integradas en la pausa](docs/screenshots/pause-menu.png) | ![Opciones desde una carrera sin barra flotante](docs/screenshots/pause-settings.png) |
-| **Català · idioma revisado en vivo** | **Galego · idioma revisado en vivo** |
-| ![Catalán revisado con cambio inmediato](docs/screenshots/language-catalan.png) | ![Gallego revisado con cambio inmediato](docs/screenshots/language-galician.png) |
-| **Euskara · fuentes existentes** | **Andalûh · transcripción EPA** |
-| ![Cambio inmediato a euskera](docs/screenshots/language-basque.png) | ![Andaluh en los menús nativos](docs/screenshots/language-andaluh.png) |
-| **Terminología de juego revisada en catalán** | **Cilindradas y descripción de Grand Prix** |
-| ![Contrarellotge y Batalla en el menú original](docs/screenshots/catalan-game-menu.png) | ![100cc y karts y motos con descripción revisada](docs/screenshots/catalan-engine-classes.png) |
-| **Asignación J1–J4 y nombre completo del mando** | **Gestión de texturas desde el juego** |
-| ![DualSense Edge con nombre completo y cuatro puestos de jugador](docs/screenshots/controllers.png) | ![Activar, recargar y abrir la carpeta de paquetes](docs/screenshots/texture-packs.png) |
-| **Personajes personalizados en la selección** | **Los mismos personajes en carreras locales** |
-| ![Mario Fire en la selección de variantes](docs/screenshots/custom-character.png) | ![Mario Fire en un Grand Prix local](docs/screenshots/custom-character-race.png) |
-| **Salir con confirmación y Cancelar inicial** | **Formato 21:9 seleccionado en vivo** |
-| ![Confirmación nativa para salir al escritorio](docs/screenshots/exit-confirmation.png) | ![Selector Formato en 21:9](docs/screenshots/aspect-ratios.png) |
+| ![Main menu with online and desktop exit](docs/screenshots/online-two-menu.png) | ![Advanced display options](docs/screenshots/advanced-options.png) |
+| **Pause menu** | **Settings opened while a race is paused** |
+| ![Advanced options in the pause menu](docs/screenshots/pause-menu.png) | ![Settings during a paused race](docs/screenshots/pause-settings.png) |
+| **Catalan** | **Galician** |
+| ![Catalan language in game](docs/screenshots/language-catalan.png) | ![Galician language in game](docs/screenshots/language-galician.png) |
+| **Basque** | **Andalûh** |
+| ![Basque language in game](docs/screenshots/language-basque.png) | ![Andalûh transcription in game](docs/screenshots/language-andaluh.png) |
+| **Controller assignment** | **Texture-pack management** |
+| ![Controller assignment and detected device name](docs/screenshots/controllers.png) | ![Texture-pack settings](docs/screenshots/texture-packs.png) |
+| **Custom character selection** | **Custom character in a local race** |
+| ![Custom character variant selection](docs/screenshots/custom-character.png) | ![Custom character variant during Grand Prix](docs/screenshots/custom-character-race.png) |
+| **Desktop-exit confirmation** | **21:9 aspect ratio** |
+| ![Exit confirmation dialog](docs/screenshots/exit-confirmation.png) | ![21:9 aspect-ratio selection](docs/screenshots/aspect-ratios.png) |
+| **Catalan game-menu terminology** | **Engine classes and Grand Prix description** |
+| ![Catalan game menu](docs/screenshots/catalan-game-menu.png) | ![Engine classes and Grand Prix text](docs/screenshots/catalan-engine-classes.png) |
 
-**Carrera a 32:9:** Mario (Fire) en Grand Prix, en una ventana de prueba de 1920×540. La captura muestra el formato de la cámara; no utiliza un paquete de texturas HD.
+**32:9 race:** Mario (Fire) in Grand Prix, captured in a 1920×540 test window. This demonstrates camera framing and does not use an HD texture pack.
 
-<p align="center"><img src="docs/screenshots/ultrawide-race.png" width="1000" alt="Mario Fire en Grand Prix a 32:9, ventana de prueba de 1920 por 540 píxeles"></p>
+<p align="center">
+  <img src="docs/screenshots/ultrawide-race.png" width="1000" alt="Mario Fire in a 32:9 Grand Prix test window">
+</p>
 
-## Dentro del juego
+**WiiCompiled Launcher screenshots:** the current gallery predates the new Launcher interface. Add screenshots of its Home, Updates, and Settings pages to `docs/screenshots/` once a validated build is available.
 
-En la selección de carné, entra en **Opciones → Opciones avanzadas**. Durante una carrera local, abre la pausa y elige **Opciones avanzadas**. No necesitas F10 ni una barra flotante durante el juego.
+## In-game settings
 
-El botón grande inferior recorre **Pantalla → Calidad gráfica → Idioma → Mandos → Actualizaciones → Resolución interna → Paquetes de texturas → My Stuff → Partidas**. El selector de los **16 formatos está en la primera página, Pantalla**, en la fila inferior **Formato**.
+From the license selection screen, open **Options → Advanced Options**. During a local race, open the pause menu and select **Advanced Options**. No F10 key or floating overlay is required during gameplay.
 
-**My Stuff** ofrece las cinco opciones originales: Desactivado, CTGP, Retro Rewind y las dos variantes de solo música. Copia tus archivos en `UserData/MyStuff/CTGP/` o `UserData/MyStuff/RetroRewind/`, selecciona el modo y pulsa **Aplicar** desde Opciones. La preparación se hace en segundo plano y las lecturas en curso conservan su contenido anterior. Los archivos se observan en las siguientes cargas; los cinco temas de fondo reservados también se pueden añadir durante la sesión. No se admiten rutas nuevas que alteren los índices de archivos ya usados por el juego.
+The lower navigation button cycles through **Display → Graphics Quality → Language → Controllers → Updates → Internal Resolution → Texture Packs → My Stuff → Save Banks**. The 16-format selector is on the first Display page.
 
-**Partidas** permite cambiar entre los dos bancos de guardado, con confirmación y **Cancelar** inicialmente seleccionado. El juego vuelve al título y recarga los carnés **en el mismo proceso**. Está disponible desde Opciones con la partida inactiva; una operación de guardado pendiente o un banco no válido conserva el anterior.
+**My Stuff** offers five original modes: Disabled, CTGP, Retro Rewind, and two music-only variants. Copy files into <code>UserData/MyStuff/CTGP/</code> or <code>UserData/MyStuff/RetroRewind/</code>, choose the mode, and select Apply from Options. Preparation takes place in the background, and in-flight reads keep their previous content. Files are observed on subsequent loads; the five reserved background themes can also be added during a session. New paths that would alter file indices already used by the game are not supported.
 
-## Online habilitado
+**Save Banks** lets you switch between the two save banks after confirmation, with Cancel selected by default. The game returns to the title screen and reloads the license data in the same process. Use this while the game is not saving. A pending save or invalid bank leaves the current bank unchanged.
 
-El modo **Online** está habilitado con la integración de Retro Rewind 6.14.3 y admite **uno o dos jugadores por PC**. Entra en **Online** desde el menú original: login, amigos y salas utilizan sus menús nativos **en el mismo proceso, sin cerrar el juego ni abrir otro launcher**. La disponibilidad y las normas dependen de [Retro WFC](https://rwfc.net/).
+## Retro WFC online
 
-Las salas públicas se consultan **al iniciar el juego y cada 40 segundos**. El contador muestra su estado y el botón **Salas** permite elegir una sala compatible, con paginación y avisos si deja de estar disponible. También están disponibles el emparejamiento mundial y las salas de amigos.
+Online play is integrated with Retro Rewind 6.14.3 and supports **one or two local players per PC**. Open **Online** from the original game menu. Login, friends, and room selection use native menus in the same game process; the game does not need to close or switch executables. Availability and rules are controlled by [Retro WFC](https://rwfc.net/).
 
-Se han verificado el login, la creación y cierre de una sala de amigos y la entrada a salas **Retro y CT**. Otros modos y cambios de anfitrión necesitan más pruebas. **Hasta cuatro jugadores locales sin conexión; hasta dos jugadores locales por PC en Retro WFC.**
+Public rooms are queried at startup and refreshed every **40 seconds**. The room counter shows its status. The Rooms button opens compatible rooms with pagination and availability notices. Worldwide matchmaking and friend rooms are also available.
 
-## Límites actuales
+Login, friend-room creation and closure, and joining Retro and CT rooms have been checked. Other modes and host-transition scenarios need further testing. **Up to four local players offline; up to two local players per PC on Retro WFC.**
 
-- **Cuatro jugadores online desde un único PC no están implementados**; el protocolo actual admite dos por conexión.
-- La ruta específica para salas **CT 200cc** no está disponible: el servidor reconoce `vs_22`, pero el selector y la lógica de regiones de la versión integrada no ofrecen ese modo. [Comprobaciones y alcance](docs/RETRO-COMPATIBILITY.md).
-- **My Stuff** requiere conservar los índices de archivos existentes; no puede añadir cualquier ruta nueva durante una sesión. El cambio de banco de **Partidas** se hace desde Opciones con el guardado inactivo, y vuelve al título sin reiniciar el proceso.
-- El juego comprueba si hay una versión nueva de Retro Rewind mientras se ejecuta y muestra un aviso. Cuando la detecta, deja una pequeña señal local junto a `GameData`; WiiCompiled Launcher la usa para forzar una comprobación inmediata, incluso si la revisión semanal aún no toca. El Launcher también comprueba el feed al abrirse y, mientras permanece abierto, vuelve a revisarlo una vez por semana. Aplica las actualizaciones de contenido cuando no cambian `Code.pul`; si cambia ese código, conserva la instalación y señala que se necesita una compilación del juego compatible. Las actualizaciones nunca reemplazan archivos mientras el juego está abierto.
-- La revisión de idiomas no certifica todas las traducciones heredadas ni cada disposición de texto. Las pruebas de mandos, GPU, pantallas y paquetes no certifican todas las combinaciones de hardware y contenido.
+## Current limitations
 
-## Archivos y partidas
+- **Four online players from one PC are not implemented.** The current protocol supports two players per connection.
+- A dedicated **CT 200cc** room path is unavailable. The server recognizes `vs_22`, but the integrated selector and region logic do not offer that mode. See [Retro compatibility checks](docs/RETRO-COMPATIBILITY.md).
+- My Stuff must preserve existing file indices, so arbitrary new paths cannot be added during a session. Save-bank switching requires the game to be idle and returns to the title screen without restarting the process.
+- The game can detect a new Retro Rewind version and leave a local update signal beside `GameData`. WiiCompiled Launcher can use that signal to request an immediate check. The Launcher also checks the feed when opened and, while it remains open, checks weekly. Asset-only updates can be applied when they do not change `Code.pul`. If compiled code changes, the existing installation is preserved and a compatible game rebuild is required. Updates are not applied while the game is running.
+- Language review does not certify every inherited translation or every text layout. Controller, GPU, display, and texture-pack testing does not cover every hardware and content combination.
+- WiiCompiled Launcher self-updating from this fork's GitHub Releases is not available yet. The Builder currently installs the Launcher version bundled with it.
 
-```text
-Tu instalación/
-├── WiiCompiled-Launcher.exe ← inicio, comprobaciones y actualizaciones
-├── Mario Kart Wii.exe       ← ejecutable del juego
-├── GameData/                ← juego generado desde tu disco
-├── UserData/                ← ajustes, partidas y registros
-└── .mkwii-builder/          ← herramientas y caché para recompilar
-```
+## Installation
 
-Para cambiar de PC, copia **WiiCompiled-Launcher.exe + Mario Kart Wii.exe + GameData + UserData** y abre WiiCompiled Launcher desde esa carpeta. Los accesos directos conservan la ruta original.
+1. Visit the fork's [Releases page](https://github.com/DGame97/mario-kart-wii-pc-builder/releases). A fork-owned installer will be listed there after the first successful and verified release.
+2. Select your own **PAL RMCP01** Mario Kart Wii disc image in ISO, WBFS, or RVZ format.
+3. Choose an installation folder and select **Build and Install**. The Builder creates the game installation and includes WiiCompiled Launcher.
+4. Open **WiiCompiled Launcher** to launch the game, inspect the installation, and manage supported maintenance tasks.
 
-Partidas: `UserData/Saves/RetroWFC/RMCP`; datos de Wii: `UserData/NAND`; ajustes: `UserData/Config.toml`. Las actualizaciones creadas por el builder conservan `UserData` y guardan el contenido anterior como `GameData.previous`.
+For a compatible existing Recomp installation, use **Add / Update Launcher** and select the folder containing `Mario Kart Wii.exe` and `GameData`. This adds the Launcher and its shortcuts without rebuilding the game or replacing `GameData`, `UserData`, `Config.toml`, or Retro Rewind content. At present, this button uses the Launcher bundled in the Builder.
 
-`.mkwii-builder` no es necesaria para jugar: contiene herramientas, descargas y fuentes generadas **solo en tu PC**. Para desinstalar, cierra el juego, conserva `UserData` si quieres tus partidas y elimina la instalación y su EXE del escritorio.
+You do not need to install Python, .NET, Visual Studio, or Dolphin to use the published installer. The Builder includes its own runtime and downloads verified WiiCompiled and Retro Rewind tools. Translation and compilation run on your PC. Your disc image is not uploaded.
 
-## Si algo falla
+**Requirements:** Windows 10/11 x64, an AVX2-capable CPU, a D3D12-compatible GPU, an Internet connection, and **20 GiB of free disk space** for the build. 16 GiB of RAM is recommended. Build time depends on your hardware and the required downloads.
 
-- **Imagen incompatible:** se admite PAL **RMCP01** sin modificar. Se verifican el ID y los hashes de `main.dol` y `StaticR.rel`.
-- **Descarga interrumpida:** ejecuta de nuevo el instalador; conserva la caché y verifica SHA-256 antes de usarla.
-- **Carpeta con acentos:** el builder crea un alias ASCII para el toolkit de Windows. Si el sistema no lo permite, elige una carpeta con letras A–Z y números.
-- **Compilación fallida:** activa **Mostrar detalles** y consulta `.mkwii-builder/builder.log`. Revisa sus rutas personales antes de compartirlo.
-- **Actualización interrumpida:** si falta `GameData` y existe `GameData.previous`, restaura el nombre `GameData` con el juego cerrado. Conserva o mueve `GameData.previous` antes de otra actualización. Nunca reemplaces `UserData` por un perfil de prueba.
+The desktop shortcut launches the selected installation; game data remains in its installation folder. If a file with the same shortcut name already exists on the desktop, the Builder keeps it and uses another name.
 
-El instalador no lleva firma Authenticode. El release incluye `SHA256SUMS.txt` para comprobar la descarga.
+## Installation files and saves
 
-## Código y compilación del instalador
+~~~text
+Your installation/
+├── WiiCompiled-Launcher.exe  # launcher, checks, and supported updates
+├── Mario Kart Wii.exe        # game executable
+├── GameData/                 # game built from your disc
+├── UserData/                 # settings, saves, and logs
+└── .mkwii-builder/           # local build tools and cache
+~~~
 
-Se conservan las fuentes y el historial de **[WiiCompiled v0.9.3](https://github.com/patchzyy/Wiicompiled/releases/tag/v0.9.3)**, con los cambios del runtime y el builder. Los cambios de Aurora están en `pc-builder/patches/aurora-main`; el resto se obtiene del toolkit fijado. El README original está en [docs/UPSTREAM_README.md](docs/UPSTREAM_README.md).
+To move an installation to another PC, copy **WiiCompiled-Launcher.exe, Mario Kart Wii.exe, GameData, and UserData**, then open WiiCompiled Launcher from that folder. Existing shortcuts retain their original path and may need to be recreated after moving the folder.
 
-Para compilar **el instalador**, sin una ROM:
+Save data: <code>UserData/Saves/RetroWFC/RMCP</code>. Wii data: <code>UserData/NAND</code>. Settings: <code>UserData/Config.toml</code>. Builder-created updates preserve UserData and keep the previous game data as <code>GameData.previous</code>.
 
-```powershell
+The <code>.mkwii-builder</code> folder is not required to play. It contains tools, downloads, and generated sources used only on your PC. To uninstall, close the game, keep UserData if you want to preserve your saves, and remove the installation folder and any desktop shortcut.
+
+## Troubleshooting
+
+- **Incompatible disc image:** the Builder accepts an unmodified PAL RMCP01 image. It checks the game ID and hashes of `main.dol` and `StaticR.rel`.
+- **Interrupted download:** run the Builder again. Its cache is retained, and downloads are checked with SHA-256 before use.
+- **Non-ASCII folder path:** the Builder creates an ASCII alias for the Windows toolkit. If Windows does not permit it, choose a folder using A–Z letters and numbers.
+- **Build failure:** enable **Show Details** and inspect <code>.mkwii-builder/builder.log</code>. Review personal paths before sharing a log.
+- **Interrupted update:** if `GameData` is missing and `GameData.previous` exists, close the game and restore the previous folder as `GameData`. Keep or move `GameData.previous` before another update. Never replace UserData with a test profile.
+
+The installer is not Authenticode-signed. A published release will include `SHA256SUMS.txt` so the downloaded executable can be verified.
+
+## Building the installer
+
+The repository retains sources and history from **[WiiCompiled v0.9.3](https://github.com/patchzyy/Wiicompiled/releases/tag/v0.9.3)**, alongside this fork's runtime and Builder changes. Aurora changes are stored in `pc-builder/patches/aurora-main`; other source inputs are obtained from pinned toolkits. The original upstream README is preserved at [docs/UPSTREAM_README.md](docs/UPSTREAM_README.md).
+
+To build the **installer** without a game image:
+
+~~~powershell
 python -m unittest discover -s pc-builder/tests -v
 python pc-builder/build_installer.py
-```
+~~~
 
-Necesitas Python 3 y .NET SDK 10. Salida: `pc-builder/dist/MKWii-PC-Builder.exe`. Las versiones y hashes están en [pins.json](pc-builder/worker/pins.json). El payload se construye desde una lista de fuentes permitidas y no toma archivos de una instalación de juego.
+Maintainers need Python 3 and .NET SDK 10. The output is <code>pc-builder/dist/MKWii-PC-Builder.exe</code>. Versions and hashes are recorded in [pins.json](pc-builder/worker/pins.json). The payload is assembled from an allow-listed source manifest and does not copy files from a game installation.
 
-Interfaz de línea de comandos:
+Command-line example:
 
-```powershell
-.\MKWii-PC-Builder.exe --iso "D:\Mi disco.iso" --install-dir "D:\Mario Kart Wii PC"
-```
+~~~powershell
+.\MKWii-PC-Builder.exe --iso "D:\My disc.iso" --install-dir "D:\Mario Kart Wii PC"
+~~~
 
-`--self-test` comprueba el entorno integrado. También existen `--no-desktop`, `--desktop-dir`, `--cache-dir`, `--language es` y `--jobs 4`.
+The `--self-test` option checks the embedded runtime. Other options include `--no-desktop`, `--desktop-dir`, `--cache-dir`, `--language es`, and `--jobs 4`.
 
-## Créditos
+## Credits and licensing
 
-WiiCompiled / **patchzyy**, Retro Rewind / Retro WFC, MelgMKW / Pulsar, Aurora y los autores de las bibliotecas utilizadas. Desarrollo asistido por **Codex (OpenAI, GPT-6)**, con compilación y pruebas locales. [Avisos y licencias](pc-builder/THIRD-PARTY-NOTICES.md).
+WiiCompiled / **patchzyy**, Retro Rewind / Retro WFC, MelgMKW / Pulsar, Aurora, and the authors of the libraries used by this project. Development was assisted by **Codex (OpenAI, GPT-6)**, with local builds and testing. See [third-party notices](pc-builder/THIRD-PARTY-NOTICES.md).
 
-**Proyecto no oficial. Mario Kart Wii y sus marcas pertenecen a Nintendo.** El código de este fork se distribuye bajo **GPL-3.0**; las bibliotecas conservan sus licencias. Las capturas documentan el resultado y no son paquetes de recursos del juego.
+**Unofficial fan project. Mario Kart Wii and its trademarks belong to Nintendo.** This fork's code is distributed under **GPL-3.0**; third-party libraries retain their own licenses. Screenshots document the project and are not game-resource packages.
