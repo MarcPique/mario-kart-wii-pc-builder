@@ -22,6 +22,7 @@ $workRoot = Join-Path $PSScriptRoot 'artifacts\installer-build'
 $publish = Join-Path $workRoot 'publish'
 $payloadRoot = Join-Path $workRoot 'payload'
 $setupProject = Join-Path $PSScriptRoot 'WiiCompiled.Setup.Windows\WiiCompiled.Setup.Windows.csproj'
+$launcherProject = Join-Path $PSScriptRoot 'WiiCompiled.Launcher.Windows\WiiCompiled.Launcher.Windows.csproj'
 $translatorProject = Join-Path $repoRoot 'translator\src\Translator.Cli\Translator.Cli.csproj'
 
 # Every supported release is one projects/<name>/recomp.yml. Everything Mario-Kart-specific in the
@@ -105,6 +106,7 @@ function Compress-Zip([string]$Source, [string]$Destination, [string[]]$Entries)
 }
 
 Assert-File $setupProject '.NET setup project'
+Assert-File $launcherProject '.NET desktop launcher project'
 Assert-File $translatorProject 'Translator CLI project'
 
 if (-not (Test-Path -LiteralPath (Join-Path $portableTools 'llvm-mingw\bin\x86_64-w64-mingw32-clang++.exe'))) {
@@ -199,6 +201,13 @@ Write-Host '[1/6] Publishing self-contained CLI host and translator...'
     -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true `
     -p:DebugType=None -o (Join-Path $publish 'setup')
 if ($LASTEXITCODE -ne 0) { throw "Setup publish failed with exit code $LASTEXITCODE." }
+Write-Host '[1/6] Publishing the WiiCompiled desktop launcher...'
+& dotnet publish $launcherProject -c Release -r win-x64 --self-contained true `
+    -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true `
+    -p:DebugType=None -o (Join-Path $publish 'launcher')
+if ($LASTEXITCODE -ne 0) { throw "Launcher publish failed with exit code $LASTEXITCODE." }
+$launcherHost = Join-Path $publish 'launcher\WiiCompiled.Launcher.exe'
+Assert-File $launcherHost 'Published desktop launcher'
 & dotnet publish $translatorProject -c Release -r win-x64 --self-contained true `
     -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true `
     -p:DebugType=None -o (Join-Path $publish 'translator')
@@ -299,6 +308,7 @@ Remove-Item -LiteralPath $prebuiltGate -Force
 
 [IO.Directory]::CreateDirectory((Join-Path $payloadRoot 'host')) | Out-Null
 Copy-Item $setupHost (Join-Path $payloadRoot 'host\WiiCompiled-Setup.exe')
+Copy-Item $launcherHost (Join-Path $payloadRoot 'host\WiiCompiled-Launcher.exe')
 
 Write-Host '[3/6] Writing manifests and third-party license inventory...'
 [IO.Directory]::CreateDirectory((Join-Path $payloadRoot 'licenses')) | Out-Null

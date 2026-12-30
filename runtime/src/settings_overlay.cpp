@@ -43,6 +43,8 @@ extern "C" void DVDMyStuffStop();
 #include <iostream>
 #include <string>
 #include <string_view>
+#include <sstream>
+#include <vector>
 #include <utility>
 
 #if defined(_WIN32)
@@ -87,6 +89,7 @@ const char* GraphicsApiDisplayName() {
 }
 
 bool g_topBarVisible = false;
+bool g_controllerEditorVisible = false;
 bool g_exitPromptOpen = false;
 bool g_restartPromptOpen = false;
 bool g_rumbleEnabled = RuntimeConfigFile::RumbleEnabled(true);
@@ -540,6 +543,10 @@ void CompleteRebind(uint32_t value) {
         PADSetKeyAxisBinding(capture.port, {static_cast<int32_t>(value), capture.target, 1});
     }
     PADSerializeMappings();
+    if (capture.kind == RebindKind::Controller) {
+        g_configuredControllerIndices.fill(std::numeric_limits<int32_t>::min());
+        ApplyConfiguredMappings();
+    }
     g_rebind.active = false;
 }
 
@@ -568,9 +575,11 @@ void DrawRebindPrompt() {
         if (ImGui::Button("Cancel")) g_rebind.active = false;
         // UI clicks must not become mouse bindings (buttons activate on release).
         const bool overControl = ImGui::IsAnyItemHovered();
-        if (g_rebind.active && (clear || remaining <= 0.0f)) {
+        if (g_rebind.active && clear) {
             CompleteRebind(g_rebind.kind == RebindKind::Controller ? PAD_NATIVE_BUTTON_DISABLED
                                                                   : static_cast<uint32_t>(PAD_KEY_INVALID));
+        } else if (g_rebind.active && remaining <= 0.0f) {
+            g_rebind.active = false; // Timeout cancels without erasing the old binding.
         } else if (g_rebind.active && SDL_GetKeyboardFocus() != nullptr && g_rebind.kind != RebindKind::Controller) {
             int count = 0;
             const bool* keys = SDL_GetKeyboardState(&count);
@@ -954,6 +963,408 @@ void DrawGamepadMapping(uint32_t port) {
         }
         ImGui::PopID();
     }
+}
+
+
+std::filesystem::path ControllerProfileDirectory() {
+    return RuntimeConfigFile::ResolveConfigPath().parent_path() / "ControllerProfiles";
+}
+
+std::string ControllerProfileSlug(const std::string& name, std::string& error) {
+    std::string slug;
+    slug.reserve(std::min<size_t>(name.size(), 32));
+    for (const unsigned char ch : name) {
+        if (std::isalnum(ch)) {
+            if (slug.size() >= 32) {
+                error = "Profile names must be 32 characters or fewer.";
+                return {};
+            }
+            slug.push_back(static_cast<char>(std::tolower(ch)));
+        } else if (ch == ' ' || ch == '-' || ch == '_') {
+            if (!slug.empty() && slug.back() != '_') {
+                if (slug.size() >= 32) {
+                    error = "Profile names must be 32 characters or fewer.";
+                    return {};
+                }
+                slug.push_back('_');
+            }
+        } else {
+            error = "Use letters, numbers, spaces, hyphens or underscores in profile names.";
+            return {};
+        }
+    }
+    while (!slug.empty() && slug.back() == '_') slug.pop_back();
+    if (slug.empty()) error = "Enter a profile name first.";
+    return slug;
+}
+
+std::vector<std::string> ControllerProfileNames() {
+    std::vector<std::string> names;
+    std::error_code error;
+    const auto directory = ControllerProfileDirectory();
+    if (!std::filesystem::is_directory(directory, error)) return names;
+    for (std::filesystem::directory_iterator it(directory, error), end; !error && it != end; it.increment(error)) {
+        std::error_code statusError;
+        const auto status = it->symlink_status(statusError);
+        if (statusError || status.type() != std::filesystem::file_type::regular) continue;
+        if (it->path().extension() == ".toml") names.push_back(it->path().stem().string());
+    }
+    std::sort(names.begin(), names.end());
+    return names;
+}
+
+bool SaveControllerProfile(uint32_t port, const std::string& name, std::string& status) {
+    if (port >= PAD_MAX_CONTROLLERS || PADGetIndexForPort(port) < 0) {
+        status = "Assign a gamepad to this player before saving a profile.";
+        return false;
+    }
+    std::string error;
+    const std::string slug = ControllerProfileSlug(name, error);
+    if (slug.empty()) {
+        status = error;
+        return false;
+    }
+
+    uint32_t count = 0;
+    PADButtonMapping* primary = PADGetButtonMappings(port, &count);
+    uint32_t altCount = 0;
+    PADButtonMapping* alternate = PADGetAltButtonMappings(port, &altCount);
+    if (primary == nullptr || count != kControllerButtons.size()) {
+        status = "The selected controller does not expose a complete button map.";
+        return false;
+    }
+
+    std::error_code filesystemError;
+    const auto directory = ControllerProfileDirectory();
+    std::filesystem::create_directories(directory, filesystemError);
+    if (filesystemError) {
+        status = "Could not create the ControllerProfiles folder: " + filesystemError.message();
+        return false;
+    }
+    const auto path = directory / (slug + ".toml");
+    const auto temporary = directory / (slug + ".toml.tmp");
+    {
+        std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
+        if (!output) {
+            status = "Could not write the controller profile.";
+            return false;
+        }
+        output << "# Mario Kart Wii PC Builder controller layout profile\n"
+                  "[controller]\n";
+        for (const auto& action : kControllerButtons) {
+            const auto primaryIt = std::find_if(primary, primary + count, [&](const PADButtonMapping& mapping) {
+                return mapping.padButton == action.padButton;
+            });
+            if (primaryIt == primary + count) {
+                status = std::string("Missing mapping for ") + action.label + ".";
+                output.close();
+                std::filesystem::remove(temporary, filesystemError);
+                return false;
+            }
+            std::string value = NativeBindingConfig(primaryIt->nativeButton);
+            if (alternate != nullptr && altCount == count) {
+                const auto alternateIt = std::find_if(alternate, alternate + altCount, [&](const PADButtonMapping& mapping) {
+                    return mapping.padButton == action.padButton;
+                });
+                if (alternateIt != alternate + altCount && alternateIt->nativeButton != PAD_NATIVE_BUTTON_INVALID) {
+                    value += ',';
+                    value += NativeBindingConfig(alternateIt->nativeButton);
+                }
+            }
+            output << action.configKey << " = " << RuntimeConfigFile::FormatString(value) << '\n';
+        }
+        output.flush();
+        if (!output) {
+            status = "The controller profile could not be written completely.";
+            output.close();
+            std::filesystem::remove(temporary, filesystemError);
+            return false;
+        }
+    }
+
+    const auto previous = directory / (slug + ".toml.previous");
+    std::filesystem::remove(previous, filesystemError);
+    filesystemError.clear();
+    const bool hadPrevious = std::filesystem::exists(path, filesystemError) && !filesystemError;
+    if (hadPrevious) {
+        std::filesystem::rename(path, previous, filesystemError);
+        if (filesystemError) {
+            status = "Could not preserve the previous profile: " + filesystemError.message();
+            std::filesystem::remove(temporary, filesystemError);
+            return false;
+        }
+    }
+    filesystemError.clear();
+    std::filesystem::rename(temporary, path, filesystemError);
+    if (filesystemError) {
+        const std::string publishError = filesystemError.message();
+        std::filesystem::remove(temporary, filesystemError);
+        if (hadPrevious) {
+            filesystemError.clear();
+            std::filesystem::rename(previous, path, filesystemError);
+        }
+        status = "Could not publish the controller profile: " + publishError;
+        return false;
+    }
+    if (hadPrevious) std::filesystem::remove(previous, filesystemError);
+    status = "Saved profile: " + slug;
+    return true;
+}
+
+bool LoadControllerProfile(const std::string& name, std::string& status) {
+    if (name.empty()) {
+        status = "Choose a saved profile first.";
+        return false;
+    }
+    const auto path = ControllerProfileDirectory() / (name + ".toml");
+    std::ifstream input(path, std::ios::binary);
+    if (!input) {
+        status = "The selected profile could not be opened.";
+        return false;
+    }
+    const auto profile = RuntimeConfigFile::ParseConfig(input, RuntimeConfigFile::PathToUtf8(path));
+    RuntimeConfigFile::ControllerButtonValues values{};
+    for (size_t i = 0; i < kControllerButtons.size(); ++i) {
+        if (!profile.controllerButtons[i]) {
+            status = std::string("The profile is missing the ") + kControllerButtons[i].label + " mapping.";
+            return false;
+        }
+        const auto binding = SplitControllerBinding(*profile.controllerButtons[i]);
+        if (FindNativeButton(binding.primary) == nullptr ||
+            (!binding.secondary.empty() && FindNativeButton(binding.secondary) == nullptr)) {
+            status = std::string("The profile contains an invalid mapping for ") + kControllerButtons[i].label + ".";
+            return false;
+        }
+        values[i] = *profile.controllerButtons[i];
+    }
+
+    if (!RuntimeConfigFile::SetControllerButtons(values)) {
+        status = "The profile could not be saved to Config.toml.";
+        return false;
+    }
+
+    g_configuredControllerIndices.fill(std::numeric_limits<int32_t>::min());
+    ApplyConfiguredMappings();
+    PADSerializeMappings();
+    status = "Loaded profile: " + name;
+    return true;
+}
+
+bool ResetControllerLayoutToDefaults(std::string& status) {
+    RuntimeConfigFile::ControllerButtonValues values{};
+    for (size_t i = 0; i < kClassicProPreset.size(); ++i) {
+        values[i] = kClassicProPreset[i];
+    }
+
+    if (!RuntimeConfigFile::SetControllerButtons(values)) {
+        status = "Could not save the default controller layout to Config.toml.";
+        return false;
+    }
+
+    g_configuredControllerIndices.fill(std::numeric_limits<int32_t>::min());
+    ApplyConfiguredMappings();
+    PADSerializeMappings();
+    status = "Controller layout reset to the Nintendo / Classic Controller Pro defaults.";
+    return true;
+}
+
+std::string DiagramBindingLabel(uint32_t nativeButton) {
+    const std::string key = NativeButtonForValue(nativeButton).configName;
+    if (key == "left_trigger") return "LT";
+    if (key == "right_trigger") return "RT";
+    if (key == "left_shoulder") return "LB";
+    if (key == "right_shoulder") return "RB";
+    if (key == "dpad_up") return "UP";
+    if (key == "dpad_down") return "DOWN";
+    if (key == "dpad_left") return "LEFT";
+    if (key == "dpad_right") return "RIGHT";
+    if (key == "left_stick_left") return "LS LEFT";
+    if (key == "left_stick_right") return "LS RIGHT";
+    if (key == "left_stick_up") return "LS UP";
+    if (key == "left_stick_down") return "LS DOWN";
+    if (key == "right_stick_left") return "RS LEFT";
+    if (key == "right_stick_right") return "RS RIGHT";
+    if (key == "right_stick_up") return "RS UP";
+    if (key == "right_stick_down") return "RS DOWN";
+    if (key == "unmapped" || key == "disabled") return "NONE";
+    return key;
+}
+
+void DrawControllerDiagram(uint32_t port) {
+    uint32_t mappingCount = 0, alternateCount = 0;
+    PADButtonMapping* mappings = PADGetButtonMappings(port, &mappingCount);
+    PADButtonMapping* alternate = PADGetAltButtonMappings(port, &alternateCount);
+    if (mappings == nullptr || mappingCount != kControllerButtons.size()) {
+        ImGui::TextDisabled("The selected controller does not expose a complete button map.");
+        return;
+    }
+
+    ImGui::TextDisabled("Click a labelled action on the diagram, then press the physical control on your gamepad.");
+    const ImVec2 canvasSize(660.0f, 250.0f);
+    ImGui::InvisibleButton("##controller-diagram", canvasSize);
+    const ImVec2 origin = ImGui::GetItemRectMin();
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+
+    const ImVec2 bodyMin(origin.x + 70.0f, origin.y + 50.0f);
+    const ImVec2 bodyMax(origin.x + 590.0f, origin.y + 220.0f);
+    draw->AddRectFilled(bodyMin, bodyMax, IM_COL32(42, 48, 60, 245), 62.0f);
+    draw->AddRect(bodyMin, bodyMax, IM_COL32(115, 128, 150, 255), 62.0f, 0, 2.0f);
+    draw->AddText(ImVec2(origin.x + 276.0f, origin.y + 225.0f), IM_COL32(175, 185, 202, 255), "GAMEPAD LAYOUT");
+
+    struct DiagramAction {
+        uint16_t target;
+        const char* label;
+        float x, y, width, height;
+        bool round;
+    };
+    static constexpr std::array<DiagramAction, 12> actions = {{
+        {PAD_BUTTON_A, "A", 510.0f, 122.0f, 42.0f, 42.0f, true},
+        {PAD_BUTTON_B, "B", 468.0f, 164.0f, 42.0f, 42.0f, true},
+        {PAD_BUTTON_X, "X", 468.0f, 80.0f, 42.0f, 42.0f, true},
+        {PAD_BUTTON_Y, "Y", 426.0f, 122.0f, 42.0f, 42.0f, true},
+        {PAD_TRIGGER_Z, "Z", 300.0f, 26.0f, 60.0f, 32.0f, false},
+        {PAD_TRIGGER_L, "L", 116.0f, 20.0f, 106.0f, 36.0f, false},
+        {PAD_TRIGGER_R, "R", 438.0f, 20.0f, 106.0f, 36.0f, false},
+        {PAD_BUTTON_START, "START", 298.0f, 126.0f, 64.0f, 38.0f, false},
+        {PAD_BUTTON_UP, "UP", 176.0f, 88.0f, 38.0f, 38.0f, false},
+        {PAD_BUTTON_DOWN, "DOWN", 176.0f, 164.0f, 38.0f, 38.0f, false},
+        {PAD_BUTTON_LEFT, "LEFT", 138.0f, 126.0f, 38.0f, 38.0f, false},
+        {PAD_BUTTON_RIGHT, "RIGHT", 214.0f, 126.0f, 38.0f, 38.0f, false},
+    }};
+
+    for (const auto& action : actions) {
+        const auto mapping = std::find_if(mappings, mappings + mappingCount, [&](const PADButtonMapping& item) {
+            return item.padButton == action.target;
+        });
+        std::string binding = mapping == mappings + mappingCount
+            ? "NONE" : DiagramBindingLabel(mapping->nativeButton);
+        if (alternate != nullptr && alternateCount == mappingCount) {
+            const auto alt = std::find_if(alternate, alternate + alternateCount, [&](const PADButtonMapping& item) {
+                return item.padButton == action.target;
+            });
+            if (alt != alternate + alternateCount && alt->nativeButton != PAD_NATIVE_BUTTON_INVALID) {
+                binding += " + ";
+                binding += DiagramBindingLabel(alt->nativeButton);
+            }
+        }
+
+        const ImVec2 minimum(origin.x + action.x, origin.y + action.y);
+        const ImVec2 maximum(minimum.x + action.width, minimum.y + action.height);
+        const ImU32 fill = (g_rebind.active && g_rebind.target == action.target)
+            ? IM_COL32(205, 132, 45, 255) : IM_COL32(78, 91, 112, 255);
+        if (action.round) {
+            const float radius = std::min(action.width, action.height) * 0.5f;
+            draw->AddCircleFilled(ImVec2(minimum.x + action.width * 0.5f, minimum.y + action.height * 0.5f), radius, fill);
+            draw->AddCircle(ImVec2(minimum.x + action.width * 0.5f, minimum.y + action.height * 0.5f), radius,
+                            IM_COL32(190, 201, 218, 255), 0, 2.0f);
+        } else {
+            draw->AddRectFilled(minimum, maximum, fill, 7.0f);
+            draw->AddRect(minimum, maximum, IM_COL32(190, 201, 218, 255), 7.0f, 0, 2.0f);
+        }
+        const ImVec2 labelSize = ImGui::CalcTextSize(action.label);
+        const ImVec2 bindingSize = ImGui::CalcTextSize(binding.c_str());
+        draw->AddText(ImVec2(minimum.x + (action.width - labelSize.x) * 0.5f,
+                             minimum.y + (action.height - labelSize.y) * 0.5f - 6.0f),
+                      IM_COL32(255, 255, 255, 255), action.label);
+        draw->AddText(ImVec2(minimum.x + (action.width - bindingSize.x) * 0.5f,
+                             minimum.y + action.height - bindingSize.y - 2.0f),
+                      IM_COL32(225, 232, 242, 255), binding.c_str());
+    }
+
+    if (ImGui::IsItemClicked()) {
+        const ImVec2 mouse = ImGui::GetIO().MousePos;
+        for (const auto& action : actions) {
+            if (mouse.x >= origin.x + action.x && mouse.x <= origin.x + action.x + action.width &&
+                mouse.y >= origin.y + action.y && mouse.y <= origin.y + action.y + action.height) {
+                BeginRebind(RebindKind::Controller, action.target, action.label);
+                break;
+            }
+        }
+    }
+}
+
+void DrawControllerProfiles(uint32_t port, bool hasGamepad) {
+    static char profileName[48] = "My Layout";
+    static std::string selectedProfile;
+    static std::string profileStatus;
+
+    ImGui::SeparatorText("Profiles");
+    ImGui::SetNextItemWidth(220.0f);
+    ImGui::InputText("Profile name", profileName, sizeof(profileName));
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!hasGamepad);
+    if (ImGui::Button("Save profile")) {
+        std::string status;
+        if (SaveControllerProfile(port, profileName, status)) {
+            std::string ignored;
+            selectedProfile = ControllerProfileSlug(profileName, ignored);
+        }
+        profileStatus = status;
+    }
+    ImGui::EndDisabled();
+
+    const auto profiles = ControllerProfileNames();
+    if (!selectedProfile.empty() && std::find(profiles.begin(), profiles.end(), selectedProfile) == profiles.end()) {
+        selectedProfile.clear();
+    }
+    const char* preview = selectedProfile.empty() ? "Choose a saved profile" : selectedProfile.c_str();
+    ImGui::SetNextItemWidth(220.0f);
+    if (ImGui::BeginCombo("Saved profiles", preview)) {
+        for (const auto& profile : profiles) {
+            const bool selected = profile == selectedProfile;
+            if (ImGui::Selectable(profile.c_str(), selected)) selectedProfile = profile;
+            if (selected) ImGui::SetItemDefaultFocus();
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SameLine();
+    ImGui::BeginDisabled(selectedProfile.empty());
+    if (ImGui::Button("Load profile")) {
+        std::string status;
+        LoadControllerProfile(selectedProfile, status);
+        profileStatus = status;
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    if (ImGui::Button("Reset to defaults")) {
+        std::string status;
+        ResetControllerLayoutToDefaults(status);
+        profileStatus = status;
+    }
+    ImGui::TextDisabled("Profiles are stored in UserData/ControllerProfiles and apply to all connected gamepads.");
+    if (!profileStatus.empty()) ImGui::TextDisabled("%s", profileStatus.c_str());
+}
+
+void DrawControllerEditor() {
+    ImGuiIO& io = ImGui::GetIO();
+    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f),
+                            ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(ImVec2(780.0f, 630.0f), ImGuiCond_Appearing);
+    bool open = true;
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings;
+    if (ImGui::Begin("Controller Configuration", &open, flags)) {
+        static constexpr const char* players[] = {"Player 1", "Player 2", "Player 3", "Player 4"};
+        g_controllerPort = std::clamp(g_controllerPort, 0, PAD_MAX_CONTROLLERS - 1);
+        ImGui::SetNextItemWidth(150.0f);
+        ImGui::Combo("Player", &g_controllerPort, players, static_cast<int>(std::size(players)));
+        const uint32_t port = static_cast<uint32_t>(g_controllerPort);
+        const int32_t index = PADGetIndexForPort(port);
+        const bool hasGamepad = index >= 0;
+        if (hasGamepad) {
+            const char* name = PADGetNameForControllerIndex(static_cast<uint32_t>(index));
+            ImGui::Text("Controller: %s", name != nullptr ? name : "Unknown controller");
+            DrawControllerDiagram(port);
+            if (ImGui::CollapsingHeader("Detailed binding list")) DrawGamepadMapping(port);
+        } else {
+            ImGui::TextDisabled("No gamepad is assigned to this player. Assign one on the Controllers page first.");
+        }
+        DrawControllerProfiles(port, hasGamepad);
+        ImGui::Separator();
+        if (ImGui::Button("Done")) SetControllerEditorVisible(false);
+        DrawRebindPrompt();
+    }
+    ImGui::End();
+    if (!open) SetControllerEditorVisible(false);
 }
 
 std::string ControllerLabel(uint32_t index) {
@@ -1418,7 +1829,8 @@ bool IsMouseActivity(const SDL_Event& event) {
 // the SDL cursor calls are safe here.
 void UpdateCursorAutoHide() {
     const bool shouldHide =
-        !g_topBarVisible && Clock::now() - g_lastMouseActivity >= kCursorAutoHideDelay;
+        !g_topBarVisible && !g_controllerEditorVisible &&
+        Clock::now() - g_lastMouseActivity >= kCursorAutoHideDelay;
     if (shouldHide == g_cursorHidden) {
         return;
     }
@@ -1447,11 +1859,20 @@ void PersistDisplayModeIfChanged() {
 
 void ApplyInputBlockState() {
     const bool blocked = controller_mapping_wizard::IsActive() || g_rebind.active ||
-                         g_exitPromptOpen || g_restartPromptOpen || g_topBarVisible || StartupScreenVisible();
+                         g_exitPromptOpen || g_restartPromptOpen || g_topBarVisible ||
+                         g_controllerEditorVisible || StartupScreenVisible();
     PADBlockInput(blocked);
     InputBindings::SetInputBlocked(blocked);
 }
 } // namespace
+
+void SetControllerEditorVisible(bool visible) noexcept {
+    g_controllerEditorVisible = visible;
+    if (!visible && g_rebind.active && g_rebind.kind == RebindKind::Controller) {
+        g_rebind.active = false;
+        g_rebind.openPopup = false;
+    }
+}
 
 void InitializeRuntimeSettings(bool showWindowWhenReady) noexcept {
     g_showWindowWhenReady = showWindowWhenReady;
@@ -1575,6 +1996,7 @@ void Draw() noexcept {
     }
     DrawFpsOverlay();
     DrawTopBar();
+    if (g_controllerEditorVisible) DrawControllerEditor();
     DrawExitPrompt();
     DrawRestartPrompt();
     controller_mapping_wizard::Draw();

@@ -9,6 +9,8 @@ void InitializeRuntimeSettings(bool showWindowWhenReady) noexcept;
 // Process host events and optional diagnostics before each Aurora present.
 void HandleEvents(const AuroraEvent* events) noexcept;
 void Draw() noexcept;
+// Open the in-game controller editor from Advanced Options -> Controllers.
+void SetControllerEditorVisible(bool visible) noexcept;
 bool StartupScreenVisible() noexcept;
 void NotifyStrapInputAccepted() noexcept;
 void AdvancePresentedFrame() noexcept;

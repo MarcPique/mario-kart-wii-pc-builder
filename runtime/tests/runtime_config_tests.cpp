@@ -1,5 +1,6 @@
 #include "runtime_config.h"
 
+#include <array>
 #include <iostream>
 #include <optional>
 #include <sstream>
@@ -94,6 +95,68 @@ int main() {
         if (!Require(document && document->at("video").at("show_fps").as_boolean() &&
                          document->at("video").at("advanced").at("foo").as_integer() == 1,
                      "key was not added to an implicit table")) return 1;
+    }
+    {
+        std::istringstream input(
+            "[controller]\n"
+            "a = \"east\"\n"
+            "b = \"south\"\n"
+            "x = \"north\"\n"
+            "y = \"west\"\n"
+            "start = \"start\"\n"
+            "z = \"back\"\n"
+            "l = \"left_shoulder\"\n"
+            "r = \"right_shoulder\"\n"
+            "up = \"dpad_up\"\n"
+            "down = \"dpad_down\"\n"
+            "left = \"dpad_left\"\n"
+            "right = \"dpad_right\"\n");
+        const auto config = RuntimeConfigFile::ParseConfig(input, "controller-profile.toml");
+        const std::array<std::string, 12> expected = {
+            "east", "south", "north", "west", "start", "back",
+            "left_shoulder", "right_shoulder", "dpad_up", "dpad_down",
+            "dpad_left", "dpad_right",
+        };
+        for (size_t i = 0; i < expected.size(); ++i) {
+            if (!Require(config.controllerButtons[i] == std::optional<std::string>{expected[i]},
+                         "controller profile button mapping was not parsed")) return 1;
+        }
+    }
+    {
+        const RuntimeConfigFile::ControllerButtonValues values = {
+            "east", "south", "north", "west",
+            "start", "back", "left_shoulder", "right_shoulder",
+            "dpad_up", "dpad_down", "dpad_left", "dpad_right",
+        };
+
+        const std::string original =
+            "# controller batch test\\n"
+            "[controller]\\n"
+            "a = \\"old_a\\" # preserve mapping comment\\n"
+            "unrelated = \\"keep\\"\\n"
+            "\\n"
+            "[video]\\n"
+            "show_fps = true\\n";
+
+        const auto updated = RuntimeConfigFile::UpdateControllerButtonsText(original, values);
+        if (!Require(updated.has_value(), "valid controller batch was rejected")) return 1;
+
+        const auto document = toml::parse_str<toml::ordered_type_config>(*updated);
+        for (size_t i = 0; i < values.size(); ++i) {
+            const std::string key(RuntimeConfigFile::kControllerButtonKeys[i]);
+            if (!Require(document.at("controller").at(key).as_string() == values[i],
+                         "controller batch did not update every mapping")) return 1;
+        }
+
+        if (!Require(document.at("controller").at("unrelated").as_string() == "keep" &&
+                         document.at("video").at("show_fps").as_boolean() &&
+                         updated->find("# controller batch test") != std::string::npos &&
+                         updated->find("# preserve mapping comment") != std::string::npos,
+                     "controller batch did not preserve unrelated settings or comments")) return 1;
+
+        if (!Require(!RuntimeConfigFile::UpdateControllerButtonsText(
+                         "[controller]\\na = \\"one\\"\\na = \\"duplicate\\"\\n", values),
+                     "invalid TOML was accepted by the controller batch updater")) return 1;
     }
     return 0;
 }

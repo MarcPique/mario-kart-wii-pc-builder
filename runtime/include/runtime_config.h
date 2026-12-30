@@ -546,6 +546,8 @@ inline constexpr std::array<std::string_view, 12> kControllerButtonKeys = {
     "a", "b", "x", "y", "start", "z", "l", "r", "up", "down", "left", "right",
 };
 
+using ControllerButtonValues = std::array<std::string, kControllerButtonKeys.size()>;
+
 inline const std::optional<std::string>& ControllerButton(size_t index) {
     static const std::optional<std::string> empty;
     return index < Get().controllerButtons.size() ? Get().controllerButtons[index] : empty;
@@ -612,6 +614,118 @@ inline bool WriteSetting(std::string_view section, std::string_view key, std::st
 
 inline std::string FormatString(std::string_view value) {
     return toml::format(toml::value(std::string(value)));
+}
+
+// Prepare all controller mappings in memory before changing Config.toml.
+// Returns nullopt if any update cannot be applied to the existing document.
+inline std::optional<std::string> UpdateControllerButtonsText(
+    const std::string& original, const ControllerButtonValues& values) {
+    std::string updated = original;
+    for (size_t index = 0; index < values.size(); ++index) {
+        const auto next = UpdateSettingText(
+            updated, "controller", kControllerButtonKeys[index], FormatString(values[index]));
+        if (!next) return std::nullopt;
+        updated = *next;
+    }
+    return updated;
+}
+
+// Publish a complete file through a temporary file in the same directory.
+// The final replacement is atomic on the supported Windows and POSIX hosts.
+inline bool WriteTextAtomically(const std::filesystem::path& path, const std::string& text) {
+    std::error_code ec;
+    if (path.has_parent_path()) {
+        std::filesystem::create_directories(path.parent_path(), ec);
+        if (ec) return false;
+    }
+
+    auto temporary = path;
+#ifdef _WIN32
+    temporary += L".controller-batch.tmp";
+#else
+    temporary += ".controller-batch.tmp";
+#endif
+
+    const auto removeTemporary = [&]() {
+        std::error_code ignored;
+        std::filesystem::remove(temporary, ignored);
+    };
+
+    {
+        std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
+        if (!output) return false;
+
+        output.write(text.data(), static_cast<std::streamsize>(text.size()));
+        output.flush();
+        if (!output) {
+            output.close();
+            removeTemporary();
+            return false;
+        }
+
+        output.close();
+        if (!output) {
+            removeTemporary();
+            return false;
+        }
+    }
+
+#ifdef _WIN32
+    if (!MoveFileExW(temporary.c_str(), path.c_str(),
+                     MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        std::cerr << "[runtime-config] Atomic replacement failed for "
+                  << PathToUtf8(path) << "; Windows error " << GetLastError() << std::endl;
+        removeTemporary();
+        return false;
+    }
+#else
+    std::filesystem::rename(temporary, path, ec);
+    if (ec) {
+        std::cerr << "[runtime-config] Atomic replacement failed for "
+                  << PathToUtf8(path) << ": " << ec.message() << std::endl;
+        removeTemporary();
+        return false;
+    }
+#endif
+
+    return true;
+}
+
+// Save all 12 controller mappings as one transaction. The cached configuration
+// changes only after the complete TOML document has been successfully published.
+inline bool SetControllerButtons(const ControllerButtonValues& values) {
+    const auto path = ResolveConfigPath();
+    std::ostringstream existing;
+
+    {
+        std::ifstream input(path, std::ios::binary);
+        if (input) {
+            existing << input.rdbuf();
+            if (input.bad()) return false;
+        } else {
+            std::error_code ec;
+            if (std::filesystem::exists(path, ec) || ec) return false;
+        }
+    }
+
+    const auto updated = UpdateControllerButtonsText(existing.str(), values);
+    if (!updated) {
+        std::cerr << "[runtime-config] Controller profile rejected; Config.toml was not changed."
+                  << std::endl;
+        return false;
+    }
+
+    if (!WriteTextAtomically(path, *updated)) {
+        std::cerr << "[runtime-config] Controller profile could not be published."
+                  << std::endl;
+        return false;
+    }
+
+    auto& config = Mutable();
+    for (size_t index = 0; index < values.size(); ++index) {
+        config.controllerButtons[index] = values[index];
+    }
+    return true;
 }
 
 inline bool SetResolutionMultiplier(float value) {

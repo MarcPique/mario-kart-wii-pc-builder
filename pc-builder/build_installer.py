@@ -29,10 +29,25 @@ def main():
     cache=ROOT/'.cache';build=ROOT/'.build';out=ROOT/'dist';build.mkdir(exist_ok=True);out.mkdir(exist_ok=True)
     pins=json.loads((ROOT/'worker/pins.json').read_text());python_zip=download(pins['python'],cache)
     archive=build/'BuilderPayload.zip'
-    # A fresh owned directory prevents old or unrelated files from a previous
+    launcher_project=ROOT.parent/'Launcher'/'WiiCompiled.Launcher.Windows'/'WiiCompiled.Launcher.Windows.csproj'
+    launcher_publish=build/'launcher-publish'
+    if launcher_publish.exists():shutil.rmtree(launcher_publish)
+    launcher_publish.mkdir(parents=True)
+    subprocess.run([
+        'dotnet','publish',str(launcher_project),'-c','Release','-r','win-x64',
+        '--self-contained','true','-o',str(launcher_publish),
+        '-p:PublishSingleFile=true',
+        '-p:IncludeNativeLibrariesForSelfExtract=true',
+        '-p:EnableCompressionInSingleFile=true'
+    ],check=True)
+    published_launcher=launcher_publish/'WiiCompiled.Launcher.exe'
+    if not published_launcher.is_file() or published_launcher.stat().st_size<1024*1024:
+        raise RuntimeError('The self-contained WiiCompiled Launcher publish output is missing or unexpectedly small.')
+    launcher_exe=launcher_publish/'WiiCompiled-Launcher.exe'
+    published_launcher.replace(launcher_exe)    # A fresh owned directory prevents old or unrelated files from a previous
     # build silently entering a new public installer.
     with tempfile.TemporaryDirectory(prefix='payload-',dir=build) as temporary:
-        payload=Path(temporary);prepare(payload)
+        payload=Path(temporary);prepare(payload,launcher_executable=launcher_exe)
         with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
             for p in sorted(payload.rglob('*')):
                 if p.is_file():z.write(p,p.relative_to(payload).as_posix())

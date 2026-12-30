@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <array>
 #include <charconv>
 #include <optional>
@@ -31,6 +32,26 @@ inline std::optional<Version> Latest(std::string_view manifest) {
     }
     return latest;
 }
+
+inline std::optional<Version> LatestContentDeletion(std::string_view manifest) {
+    std::optional<Version> latest;
+    std::istringstream stream{std::string(manifest)};
+    std::string line;
+    while (std::getline(stream,line)) {
+        std::istringstream columns(line);
+        std::string versionText, path;
+        if (!(columns >> versionText >> path)) continue;
+        const auto version = ParseVersion(versionText);
+        if (!version) continue;
+        std::replace(path.begin(), path.end(), '\\', '/');
+        while (!path.empty() && path.front() == '/') path.erase(path.begin());
+        constexpr std::string_view prefix = "RetroRewind6/";
+        if (path.compare(0, prefix.size(), prefix) != 0) continue;
+        if (!latest || *version > *latest) latest = version;
+    }
+    return latest;
+}
+
 inline std::string Format(const Version& v) {
     return std::to_string(v[0])+"."+std::to_string(v[1])+"."+std::to_string(v[2]);
 }

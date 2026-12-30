@@ -133,6 +133,7 @@ internal static class ProductInfo
     /// launch entry point named by the Wheel Wizard contract, so the name is part of that interface.
     /// </summary>
     public const string SetupCopyName = "WiiCompiled-Setup.exe";
+    public const string LauncherCopyName = "WiiCompiled-Launcher.exe";
 
     public const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\WiiCompiled";
     public static string DefaultInstallDirectory =>

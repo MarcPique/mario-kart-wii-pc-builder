@@ -30,6 +30,11 @@ target_link_libraries(mkw_platform_paths_tests PRIVATE mkw_platform)
 target_compile_features(mkw_platform_paths_tests PRIVATE cxx_std_17)
 add_test(NAME mkw_platform_paths_tests COMMAND mkw_platform_paths_tests)
 
+add_executable(mkw_rr_update_manifest_tests "${MKW_TEST_RUNTIME_DIR}/tests/pc_rr_update_manifest_tests.cpp")
+target_include_directories(mkw_rr_update_manifest_tests PRIVATE "${MKW_TEST_RUNTIME_DIR}/include")
+target_compile_features(mkw_rr_update_manifest_tests PRIVATE cxx_std_17)
+add_test(NAME mkw_rr_update_manifest_tests COMMAND mkw_rr_update_manifest_tests)
+
 add_executable(mkw_runtime_config_tests "${MKW_TEST_RUNTIME_DIR}/tests/runtime_config_tests.cpp")
 target_include_directories(mkw_runtime_config_tests PRIVATE
     "${MKW_TEST_RUNTIME_DIR}/include"

@@ -2,10 +2,17 @@
 from pathlib import Path
 import json,shutil,zipfile,hashlib,sys
 ROOT=Path(__file__).resolve().parent;REPO=ROOT.parent
-def prepare(destination):
+def prepare(destination, launcher_executable=None):
     destination=Path(destination);destination.mkdir(parents=True,exist_ok=True)
     if any(destination.iterdir()):raise ValueError('La carpeta temporal del paquete debe estar vacía')
     shutil.copytree(ROOT/'worker',destination/'worker',dirs_exist_ok=True,ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
+    if launcher_executable is not None:
+        launcher_source=Path(launcher_executable)
+        if not launcher_source.is_file() or launcher_source.name!='WiiCompiled-Launcher.exe':
+            raise FileNotFoundError('The self-contained WiiCompiled Launcher executable was not found or has an unexpected name.')
+        launcher_target=destination/'tools'/'WiiCompiled-Launcher.exe'
+        launcher_target.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copy2(launcher_source,launcher_target)
     for relative in json.loads((ROOT/'source-changes.json').read_text()):
         if relative.endswith('pc_options_menu.inl'):continue
         p=REPO/relative;target=destination/'patches'/relative;target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(p,target)

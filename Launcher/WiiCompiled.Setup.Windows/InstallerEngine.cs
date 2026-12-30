@@ -100,6 +100,8 @@ internal sealed class InstallerEngine
         }
         payload.ExtractEntry("host/WiiCompiled-Setup.exe",
             Path.Combine(staging, ProductInfo.SetupCopyName));
+        payload.ExtractEntry("host/WiiCompiled-Launcher.exe",
+            Path.Combine(staging, ProductInfo.LauncherCopyName));
         payload.ExtractDirectory("licenses", Path.Combine(staging, "licenses"));
         payload.ExtractEntry(InstalledLayout.PayloadManifestFileName,
             Path.Combine(staging, InstalledLayout.PayloadManifestFileName));
@@ -288,6 +290,8 @@ internal sealed class InstallerEngine
             Path.Combine(installDirectory, "licenses")));
         entries.Add(InstallTransactionEntry.File(Path.Combine(staging, ProductInfo.SetupCopyName),
             Path.Combine(installDirectory, ProductInfo.SetupCopyName)));
+        entries.Add(InstallTransactionEntry.File(Path.Combine(staging, ProductInfo.LauncherCopyName),
+            Path.Combine(installDirectory, ProductInfo.LauncherCopyName)));
         entries.Add(InstallTransactionEntry.File(
             Path.Combine(staging, InstalledLayout.PayloadManifestFileName),
             Path.Combine(installDirectory, InstalledLayout.PayloadManifestFileName)));
@@ -327,8 +331,7 @@ internal sealed class InstallerEngine
             {
                 ShellIntegration.RegisterUninstaller(installDirectory, state.RetroRewindInstalled);
             }
-            if (createShortcuts)
-                ShellIntegration.CreateShortcuts(installDirectory);
+            ShellIntegration.CreateShortcuts(installDirectory, createIfMissing: createShortcuts);
         }
         catch (Exception ex)
         {
