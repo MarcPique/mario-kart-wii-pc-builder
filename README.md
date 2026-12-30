@@ -12,7 +12,7 @@
 
 ![Menú original: Online para uno o dos jugadores](docs/screenshots/online-two-menu.png)
 
-**Selecciona tu imagen PAL → compila en tu PC → abre Mario Kart Wii.exe desde el escritorio.**
+**Selecciona tu imagen PAL → compila en tu PC → abre WiiCompiled Launcher desde el menú Inicio o el escritorio.**
 
 **[⬇ Descargar para Windows · 1.2.0](https://github.com/MarcPique/mario-kart-wii-pc-builder/releases/download/v1.2.0/MKWii-PC-Builder.exe)**
 
@@ -40,9 +40,9 @@ Este builder genera una instalación nativa para Windows a partir de **tu propio
 | 🎨 Texturas de Dolphin | **PNG, DDS, ZIP y 7z**; activar, desactivar y recargar sin reiniciar; originales donde falte una textura |
 | 🚪 Salir al escritorio | Botón en el menú principal con confirmación original y **Cancelar** seleccionado inicialmente |
 | 🎵 My Stuff y partidas | Cinco modos originales, preparación en segundo plano y cambio confirmado de banco sin reiniciar el EXE |
-| 📦 Instalación | EXE de arranque en el escritorio; actualizaciones que conservan ajustes y partidas |
+| 📦 Instalación | WiiCompiled Launcher incluido, acceso directo del menú Inicio y opción de escritorio; modo para añadirlo a instalaciones existentes sin recompilar |
 
-El icono completo se obtiene **localmente del banner de tu disco**. La integración usa Retro Rewind **6.13.4**, incluido su contenido adicional y sus cambios de jugabilidad.
+El icono completo se obtiene **localmente del banner de tu disco**. La integración usa Retro Rewind **6.14.3**, incluido su contenido adicional y sus cambios de jugabilidad.
 
 ### 15 idiomas sin reiniciar
 
@@ -74,7 +74,7 @@ El selector reconoce familias **DualSense, DualShock, Xbox, Switch Pro, Joy-Con 
 
 ### Circuitos y personajes de Retro Rewind
 
-Incluye el contenido de **Retro Rewind 6.13.4**, con circuitos adicionales y variantes de personajes. Para mostrar todos los circuitos: **Un jugador → Ajustes → Carrera → Selección de pistas → Todas las pistas**. Esta opción ya se activa al crear ajustes nuevos; los ajustes existentes se conservan.
+Incluye el contenido de **Retro Rewind 6.14.3**, con circuitos adicionales y variantes de personajes. Para mostrar todos los circuitos: **Un jugador → Ajustes → Carrera → Selección de pistas → Todas las pistas**. Esta opción ya se activa al crear ajustes nuevos; los ajustes existentes se conservan.
 
 Los **personajes personalizados también se usan en las carreras locales**: selecciona un personaje y pulsa **L/R** para elegir su variante antes de confirmar —**L1/R1** en DualSense con la configuración predeterminada—. Se ha verificado **Mario (Fire) en Grand Prix**, además de la pantalla de selección. Se utilizan las variantes incluidas en el pack instalado.
 
@@ -98,8 +98,10 @@ El juego conserva su presentación y menús originales. La preparación inicial 
 
 1. Descarga **[MKWii-PC-Builder.exe · 1.2.0](https://github.com/MarcPique/mario-kart-wii-pc-builder/releases/download/v1.2.0/MKWii-PC-Builder.exe)** desde Releases.
 2. Selecciona tu imagen **ISO, WBFS o RVZ** de Mario Kart Wii **PAL RMCP01**.
-3. Elige la carpeta de instalación y pulsa **Compilar e instalar**.
-4. Abre **Mario Kart Wii.exe** desde el escritorio o pulsa **Abrir el juego**.
+3. Elige la carpeta de instalación y pulsa **Compilar e instalar**. El instalador incluye WiiCompiled Launcher y crea un acceso directo en el menú Inicio, además del acceso directo de escritorio opcional.
+4. Abre **WiiCompiled Launcher** para iniciar el juego, revisar la instalación y gestionar las actualizaciones.
+
+Para una instalación Recomp existente, usa **Añadir / actualizar Launcher**: selecciona la carpeta que contiene `Mario Kart Wii.exe` y `GameData`. Esta opción añade el Launcher y sus accesos directos sin recompilar el juego ni reemplazar `GameData`, `UserData`, `Config.toml` o Retro Rewind.
 
 No necesitas instalar Python, .NET, Visual Studio ni Dolphin. El instalador lleva su propio entorno y descarga las herramientas verificadas de WiiCompiled y Retro Rewind. La traducción y compilación se realizan en tu ordenador. No se envía la imagen del disco.
 
@@ -147,7 +149,7 @@ El botón grande inferior recorre **Pantalla → Calidad gráfica → Idioma →
 
 ## Online habilitado
 
-El modo **Online** está habilitado con la integración de Retro Rewind 6.13.4 y admite **uno o dos jugadores por PC**. Entra en **Online** desde el menú original: login, amigos y salas utilizan sus menús nativos **en el mismo proceso, sin cerrar el juego ni abrir otro launcher**. La disponibilidad y las normas dependen de [Retro WFC](https://rwfc.net/).
+El modo **Online** está habilitado con la integración de Retro Rewind 6.14.3 y admite **uno o dos jugadores por PC**. Entra en **Online** desde el menú original: login, amigos y salas utilizan sus menús nativos **en el mismo proceso, sin cerrar el juego ni abrir otro launcher**. La disponibilidad y las normas dependen de [Retro WFC](https://rwfc.net/).
 
 Las salas públicas se consultan **al iniciar el juego y cada 40 segundos**. El contador muestra su estado y el botón **Salas** permite elegir una sala compatible, con paginación y avisos si deja de estar disponible. También están disponibles el emparejamiento mundial y las salas de amigos.
 
@@ -158,20 +160,21 @@ Se han verificado el login, la creación y cierre de una sala de amigos y la ent
 - **Cuatro jugadores online desde un único PC no están implementados**; el protocolo actual admite dos por conexión.
 - La ruta específica para salas **CT 200cc** no está disponible: el servidor reconoce `vs_22`, pero el selector y la lógica de regiones de la versión integrada no ofrecen ese modo. [Comprobaciones y alcance](docs/RETRO-COMPATIBILITY.md).
 - **My Stuff** requiere conservar los índices de archivos existentes; no puede añadir cualquier ruta nueva durante una sesión. El cambio de banco de **Partidas** se hace desde Opciones con el guardado inactivo, y vuelve al título sin reiniciar el proceso.
-- **Actualizaciones** comprueba versiones y avisa; no reemplaza el código del juego mientras está en ejecución. No están integradas todas las funciones del launcher externo de Retro Rewind.
+- El juego comprueba si hay una versión nueva de Retro Rewind mientras se ejecuta y muestra un aviso. Cuando la detecta, deja una pequeña señal local junto a `GameData`; WiiCompiled Launcher la usa para forzar una comprobación inmediata, incluso si la revisión semanal aún no toca. El Launcher también comprueba el feed al abrirse y, mientras permanece abierto, vuelve a revisarlo una vez por semana. Aplica las actualizaciones de contenido cuando no cambian `Code.pul`; si cambia ese código, conserva la instalación y señala que se necesita una compilación del juego compatible. Las actualizaciones nunca reemplazan archivos mientras el juego está abierto.
 - La revisión de idiomas no certifica todas las traducciones heredadas ni cada disposición de texto. Las pruebas de mandos, GPU, pantallas y paquetes no certifican todas las combinaciones de hardware y contenido.
 
 ## Archivos y partidas
 
 ```text
 Tu instalación/
-├── Mario Kart Wii.exe       ← arranque portable
+├── WiiCompiled-Launcher.exe ← inicio, comprobaciones y actualizaciones
+├── Mario Kart Wii.exe       ← ejecutable del juego
 ├── GameData/                ← juego generado desde tu disco
 ├── UserData/                ← ajustes, partidas y registros
 └── .mkwii-builder/          ← herramientas y caché para recompilar
 ```
 
-Para cambiar de PC, copia **Mario Kart Wii.exe + GameData + UserData** y abre el EXE de esa carpeta. El EXE del escritorio conserva la ruta original.
+Para cambiar de PC, copia **WiiCompiled-Launcher.exe + Mario Kart Wii.exe + GameData + UserData** y abre WiiCompiled Launcher desde esa carpeta. Los accesos directos conservan la ruta original.
 
 Partidas: `UserData/Saves/RetroWFC/RMCP`; datos de Wii: `UserData/NAND`; ajustes: `UserData/Config.toml`. Las actualizaciones creadas por el builder conservan `UserData` y guardan el contenido anterior como `GameData.previous`.
 

@@ -15,7 +15,8 @@ internal static class ShellIntegration
         key.SetValue("DisplayVersion", ProductInfo.Version);
         key.SetValue("Publisher", "WiiCompiled");
         key.SetValue("InstallLocation", installDirectory);
-        key.SetValue("DisplayIcon", cli);
+        var launcher = Path.Combine(installDirectory, ProductInfo.LauncherCopyName);
+        key.SetValue("DisplayIcon", File.Exists(launcher) ? launcher : cli);
         key.SetValue("UninstallString", $"\"{cli}\" --uninstall --install-dir \"{installDirectory}\"");
         key.SetValue("QuietUninstallString", $"\"{cli}\" --silent-uninstall --install-dir \"{installDirectory}\"");
         key.SetValue("NoModify", 1, RegistryValueKind.DWord);
@@ -28,22 +29,42 @@ internal static class ShellIntegration
         Registry.CurrentUser.DeleteSubKeyTree(ProductInfo.UninstallKey, throwOnMissingSubKey: false);
 
     /// <summary>Creates the desktop and Start Menu shortcuts that launch the base game.</summary>
-    public static void CreateShortcuts(string installDirectory)
+    public static void CreateShortcuts(string installDirectory, bool createIfMissing = true)
     {
-        var cli = Path.Combine(installDirectory, ProductInfo.SetupCopyName);
+        var launcher = Path.Combine(installDirectory, ProductInfo.LauncherCopyName);
+        if (!File.Exists(launcher))
+            throw new FileNotFoundException("The desktop launcher is missing from the installation.", launcher);
         var shellType = Type.GetTypeFromProgID("WScript.Shell")
                         ?? throw new InvalidOperationException("The Windows Script Host shell is unavailable.");
         dynamic shell = Activator.CreateInstance(shellType)!;
         foreach (var path in ShortcutPaths())
         {
+            var existed = File.Exists(path);
+            if (!existed && !createIfMissing) continue;
             dynamic shortcut = shell.CreateShortcut(path);
-            shortcut.TargetPath = cli;
-            shortcut.Arguments = "--launch-base";
+            if (existed)
+            {
+                var currentTarget = Convert.ToString(shortcut.TargetPath) ?? "";
+                var currentArguments = Convert.ToString(shortcut.Arguments) ?? "";
+                var alreadyLauncher = PathsEqual(currentTarget, launcher);
+                var legacyBaseShortcut = PathsEqual(currentTarget, Path.Combine(installDirectory, ProductInfo.SetupCopyName)) &&
+                    currentArguments.Contains("--launch-base", StringComparison.OrdinalIgnoreCase);
+                if (!alreadyLauncher && !legacyBaseShortcut) continue;
+            }
+            shortcut.TargetPath = launcher;
+            shortcut.Arguments = "";
             shortcut.WorkingDirectory = installDirectory;
-            shortcut.IconLocation = cli + ",0";
-            shortcut.Description = "Play Mario Kart Wii (base game)";
+            shortcut.IconLocation = launcher + ",0";
+            shortcut.Description = "Manage and play Mario Kart WiiCompiled";
             shortcut.Save();
         }
+    }
+
+    private static bool PathsEqual(string left, string right)
+    {
+        if (string.IsNullOrWhiteSpace(left) || string.IsNullOrWhiteSpace(right)) return false;
+        try { return Path.GetFullPath(left).Equals(Path.GetFullPath(right), StringComparison.OrdinalIgnoreCase); }
+        catch { return false; }
     }
 
     public static void RemoveShortcuts() => RemoveShortcuts(ShortcutPaths());

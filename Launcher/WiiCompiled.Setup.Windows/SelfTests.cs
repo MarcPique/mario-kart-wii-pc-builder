@@ -42,6 +42,11 @@ internal static class SelfTests
         Test("Canonical Retro Rewind configuration", () => TestPathSettingRoundTrip("retro_rewind_root",
             RuntimeConfiguration.SetRetroRewindRoot, RuntimeConfiguration.RemoveRetroRewindRootIfOwned),
             failures);
+        Test("Audio settings save creates and updates TOML safely", TestAudioSettingsSave, failures);
+        Test("Graphics settings save creates and updates TOML safely", TestGraphicsSettingsSave, failures);
+        Test("Gameplay settings save creates and updates TOML safely", TestGameplaySettingsSave, failures);
+        Test("Controller settings save creates and updates TOML safely", TestControllerSettingsSave, failures);
+        Test("Connectivity settings save creates and updates TOML safely", TestConnectivitySettingsSave, failures);
         Test("Runtime configuration key matching", TestRuntimeConfigurationKeyMatching, failures);
         Test("Runtime configuration quoted keys", TestRuntimeConfigurationQuotedKeys, failures);
         Test("Install location validation", TestInstallLocationValidation, failures);
@@ -1841,6 +1846,125 @@ internal static class SelfTests
         finally
         {
             if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
+    private static void TestAudioSettingsSave()
+    {
+        var created = new RuntimeConfiguration.AudioSettings(
+            0.25f, 0.5f, 0.75f, 0.125f, 1.0f, true, false, true);
+        var updated = new RuntimeConfiguration.AudioSettings(
+            0.875f, 0.625f, 0.375f, 0.25f, 0.125f, false, true, false);
+        TestSettingsSaveRoundTrip("audio", "volume", "0.1", created, updated,
+            (path, settings) =>
+            {
+                var saved = RuntimeConfiguration.TrySaveAudioSettings(path, settings, out var error);
+                return (saved, error);
+            }, RuntimeConfiguration.ReadAudioSettings);
+    }
+
+    private static void TestGraphicsSettingsSave()
+    {
+        var created = new RuntimeConfiguration.GraphicsSettings(
+            "borderless", "vulkan", "21:9", 1.5f, 180, true, true, false,
+            false, false, true, false, true, true);
+        var updated = new RuntimeConfiguration.GraphicsSettings(
+            "exclusive", "d3d12", "4:3", 2.0f, 120, false, false, true,
+            true, true, false, true, false, false);
+        TestSettingsSaveRoundTrip("video", "display_mode", "\"windowed\"", created, updated,
+            (path, settings) =>
+            {
+                var saved = RuntimeConfiguration.TrySaveGraphicsSettings(path, settings, out var error);
+                return (saved, error);
+            }, RuntimeConfiguration.ReadGraphicsSettings);
+    }
+
+    private static void TestGameplaySettingsSave()
+    {
+        var created = new RuntimeConfiguration.GameplaySettings("es-419", 3, true);
+        var updated = new RuntimeConfiguration.GameplaySettings("fi", 4, false);
+        TestSettingsSaveRoundTrip("system", "language", "\"en\"", created, updated,
+            (path, settings) =>
+            {
+                var saved = RuntimeConfiguration.TrySaveGameplaySettings(path, settings, out var error);
+                return (saved, error);
+            }, RuntimeConfiguration.ReadGameplaySettings);
+    }
+
+    private static void TestControllerSettingsSave()
+    {
+        var created = new RuntimeConfiguration.ControllerSettings(
+            false, true, false, true, 5, 120, false);
+        var updated = new RuntimeConfiguration.ControllerSettings(
+            false, false, true, false, 2, 64, true);
+        TestSettingsSaveRoundTrip("controller", "rumble", "true", created, updated,
+            (path, settings) =>
+            {
+                var saved = RuntimeConfiguration.TrySaveControllerSettings(path, settings, out var error);
+                return (saved, error);
+            }, RuntimeConfiguration.ReadControllerSettings);
+    }
+
+    private static void TestConnectivitySettingsSave()
+    {
+        var created = new RuntimeConfiguration.ConnectivitySettings(false, false);
+        var updated = new RuntimeConfiguration.ConnectivitySettings(false, true);
+        TestSettingsSaveRoundTrip("network", "enabled", "true", created, updated,
+            (path, settings) =>
+            {
+                var saved = RuntimeConfiguration.TrySaveConnectivitySettings(path, settings, out var error);
+                return (saved, error);
+            }, RuntimeConfiguration.ReadConnectivitySettings);
+    }
+
+    /// <summary>
+    /// Each settings writer must create all missing tables/keys and update existing keys in place,
+    /// while preserving unrelated values and comments. All writes stay inside a unique temp folder.
+    /// </summary>
+    private static void TestSettingsSaveRoundTrip<T>(string section, string existingKey, string existingValue,
+        T created, T updated,
+        Func<string, T, (bool Success, string? Error)> save,
+        Func<string, T> read)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "mkwc-settings-save-" + Guid.NewGuid().ToString("N"));
+        var config = Path.Combine(root, RuntimeConfiguration.ConfigFileName);
+        try
+        {
+            Directory.CreateDirectory(root);
+            AssertSaved("creating missing sections and keys", created);
+
+            File.WriteAllText(config,
+                "# preserve root comment\n" +
+                "[unrelated]\n" +
+                "keep = \"safe\" # preserve unrelated comment\n\n" +
+                $"[{section}]\n" +
+                $"{existingKey} = {existingValue} # preserve target comment\n");
+            AssertSaved("updating an existing key and adding the remaining keys", updated);
+
+            var text = File.ReadAllText(config);
+            foreach (var preserved in new[]
+                     {
+                         "# preserve root comment", "[unrelated]", "keep = \"safe\"",
+                         "# preserve unrelated comment", "# preserve target comment"
+                     })
+            {
+                if (!text.Contains(preserved, StringComparison.Ordinal))
+                    throw new Exception($"Saving [{section}] discarded {preserved}.");
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+
+        void AssertSaved(string scenario, T expected)
+        {
+            var result = save(config, expected);
+            if (!result.Success)
+                throw new Exception($"Save failed while {scenario}: {result.Error}");
+            var actual = read(config);
+            if (!EqualityComparer<T>.Default.Equals(actual, expected))
+                throw new Exception($"Read-back mismatch after {scenario}. Expected {expected}; got {actual}.");
         }
     }
 

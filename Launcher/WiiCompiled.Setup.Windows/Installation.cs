@@ -114,6 +114,7 @@ internal sealed class Installation
 
     /// <summary>The install directory copy of setup that acts as the CLI launcher.</summary>
     public string SetupCopyPath => Path.Combine(Root, ProductInfo.SetupCopyName);
+    public string LauncherCopyPath => Path.Combine(Root, ProductInfo.LauncherCopyName);
 
     private const string Toolkit = InstalledLayout.ToolkitDirectoryName + "\\";
     private const string Workspace = InstalledLayout.WorkspaceDirectoryName + "\\";

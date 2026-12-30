@@ -8,7 +8,7 @@ internal static class ConsoleCommands
     public static int Help()
     {
         Console.Out.WriteLine($"{ProductInfo.Name} command-line setup {ProductInfo.Version}");
-        Console.Out.WriteLine("Wheel Wizard is the graphical interface for installing and launching WiiCompiled.");
+        Console.Out.WriteLine("Wheel Wizard handles installation. Use the installed WiiCompiled Launcher to manage updates and launch the game.");
         Console.Out.WriteLine();
         Console.Out.WriteLine("Commands:");
         Console.Out.WriteLine("  --silent --game <image> --install-dir <dir> [--retro-dir <folder>] [--portable]");

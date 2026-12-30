@@ -50,10 +50,30 @@ UpdateSnapshot CheckUpdates() {
     std::string installed;if(!std::getline(file,installed))throw std::runtime_error("Retro Rewind version missing");
     if(!installed.empty()&&installed.back()=='\r')installed.pop_back();
     const auto current=PcRetroUpdate::ParseVersion(installed);
-    const auto latest=PcRetroUpdate::Latest(Download(L"update.rwfc.net",L"/RetroRewind/RetroRewindVersion.txt"));
+    const auto releaseLatest=PcRetroUpdate::Latest(Download(L"update.rwfc.net",L"/RetroRewind/RetroRewindVersion.txt"));
+    const auto deletionLatest=PcRetroUpdate::LatestContentDeletion(Download(L"update.rwfc.net",L"/RetroRewind/RetroRewindDelete.txt"));
+    auto latest=releaseLatest;
+    if(deletionLatest&&(!latest||*deletionLatest>*latest))latest=deletionLatest;
     if(!current||!latest)throw std::runtime_error("Invalid update version");
     result.installed=PcRetroUpdate::Format(*current);result.latest=PcRetroUpdate::Format(*latest);
     result.newer=*latest>*current;result.available=true;return result;
+}
+void SaveUpdateAvailableSignal(const UpdateSnapshot& update) {
+    const auto configuredRoot=RuntimeConfigFile::RetroRewindRoot();
+    if(configuredRoot.empty())return;
+    const auto contentRoot=RuntimeNandPath::ResolveConfiguredPath(configuredRoot);
+    const auto marker=contentRoot.parent_path()/".wiicomplied-retro-update-available";
+    std::error_code ec;
+    if(!update.available||!update.newer){std::filesystem::remove(marker,ec);return;}
+    auto temporary=marker;temporary += ".tmp";
+    {
+        std::ofstream file(temporary,std::ios::binary|std::ios::trunc);
+        file<<update.installed<<'\n'<<update.latest<<'\n';
+        if(!file)throw std::runtime_error("Failed to write Retro Rewind update signal");
+    }
+    std::filesystem::rename(temporary,marker,ec);
+    if(ec){ec.clear();std::filesystem::remove(marker,ec);ec.clear();std::filesystem::rename(temporary,marker,ec);}
+    if(ec){std::error_code ignored;std::filesystem::remove(temporary,ignored);throw std::runtime_error("Failed to publish Retro Rewind update signal");}
 }
 void Save(const Snapshot& snapshot) {
     // Persist only public room IDs and aggregate counts. Never send save/profile data.
@@ -83,7 +103,7 @@ void Run() {
         }catch(const std::exception& e){lock.lock();state.available=false;state.checked=true;++state.revision;RT_LOGF("online-rooms","Room check unavailable: %s\n",e.what());}
         if(checkUpdate){
             lock.unlock();
-            try {auto next=CheckUpdates();lock.lock();updateState=std::move(next);RT_LOGF("pc-update","Installed %s; latest %s; update %s\n",updateState.installed.c_str(),updateState.latest.c_str(),updateState.newer?"available":"not needed");}
+            try {auto next=CheckUpdates();try{SaveUpdateAvailableSignal(next);}catch(const std::exception& e){RT_LOGF("pc-update","Update signal: %s\n",e.what());}lock.lock();updateState=std::move(next);RT_LOGF("pc-update","Installed %s; latest %s; update %s\n",updateState.installed.c_str(),updateState.latest.c_str(),updateState.newer?"available":"not needed");}
             catch(const std::exception& e){lock.lock();updateState.checked=true;updateState.available=false;RT_LOGF("pc-update","Check unavailable: %s\n",e.what());}
         }
         wake.wait_for(lock,std::chrono::seconds(40),[]{return stopping||requested||updateRequested;});

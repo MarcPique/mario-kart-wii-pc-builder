@@ -55,7 +55,6 @@
       "Choose a public room. B: back.": "Elige una sala pública. B: volver.",
       "Checking for updates...": "Buscando actualizaciones...",
       "Unable to check version.": "No se pudo comprobar la versión.",
-      "New version: the game must be rebuilt.": "Nueva versión: vuelve a compilar el juego.",
       "Retro Rewind is up to date.": "Retro Rewind está actualizado.",
       "Player ": "Jugador ",
       "Clear": "Vaciar",
@@ -96,7 +95,8 @@
       "Button layout": "Distribucion de botones",
       "Configure": "Configurar",
       "Click an action on the diagram, then press the physical button to bind.": "Haz clic en el diagrama y pulsa el boton que quieras asignar.",
-      "Choose a device, assign players, then configure its button layout.": "Elige un dispositivo y asignalo a un jugador."
+      "Choose a device, assign players, then configure its button layout.": "Elige un dispositivo y asignalo a un jugador.",
+      "New version available. Close the game and open WiiCompiled Launcher to update. A Code.pul change requires a game rebuild.": "Nueva versión disponible. Cierra el juego y abre WiiCompiled Launcher para actualizar. Si cambia Code.pul, será necesario recompilar el juego."
     },
     "en": {
       "Advanced Options": "Advanced Options",
@@ -152,7 +152,6 @@
       "Choose a public room. B: back.": "Choose a public room. B: back.",
       "Checking for updates...": "Checking for updates...",
       "Unable to check version.": "Unable to check version.",
-      "New version: the game must be rebuilt.": "New version: the game must be rebuilt.",
       "Retro Rewind is up to date.": "Retro Rewind is up to date.",
       "Player ": "Player ",
       "Clear": "Clear",
@@ -193,7 +192,8 @@
       "Button layout": "Button layout",
       "Configure": "Configure",
       "Click an action on the diagram, then press the physical button to bind.": "Click an action on the diagram, then press the physical button to bind.",
-      "Choose a device, assign players, then configure its button layout.": "Choose a device, assign players, then configure its button layout."
+      "Choose a device, assign players, then configure its button layout.": "Choose a device, assign players, then configure its button layout.",
+      "New version available. Close the game and open WiiCompiled Launcher to update. A Code.pul change requires a game rebuild.": "New version available. Close the game and open WiiCompiled Launcher to update. A Code.pul change requires a game rebuild."
     },
     "fr": {
       "Advanced Options": "Options avancées",
@@ -249,7 +249,6 @@
       "Choose a public room. B: back.": "Choisissez une salle. B : retour.",
       "Checking for updates...": "Recherche de mises à jour...",
       "Unable to check version.": "Vérification impossible.",
-      "New version: the game must be rebuilt.": "Nouvelle version : recompilation nécessaire.",
       "Retro Rewind is up to date.": "Retro Rewind est à jour.",
       "Player ": "Joueur ",
       "Clear": "Retirer",
@@ -290,7 +289,8 @@
       "Button layout": "Disposition des boutons",
       "Configure": "Configurer",
       "Click an action on the diagram, then press the physical button to bind.": "Cliquez sur une action, puis appuyez sur le bouton physique.",
-      "Choose a device, assign players, then configure its button layout.": "Choisissez un appareil et un joueur."
+      "Choose a device, assign players, then configure its button layout.": "Choisissez un appareil et un joueur.",
+      "New version available. Close the game and open WiiCompiled Launcher to update. A Code.pul change requires a game rebuild.": "Nouvelle version disponible. Fermez le jeu et ouvrez WiiCompiled Launcher pour effectuer la mise à jour. Si Code.pul change, le jeu devra être recompilé."
     },
     "de": {
       "Advanced Options": "Erweiterte Optionen",
@@ -346,7 +346,6 @@
       "Choose a public room. B: back.": "Raum wählen. B: zurück.",
       "Checking for updates...": "Suche nach Updates...",
       "Unable to check version.": "Prüfung nicht möglich.",
-      "New version: the game must be rebuilt.": "Neue Version: Das Spiel muss neu kompiliert werden.",
       "Retro Rewind is up to date.": "Retro Rewind ist aktuell.",
       "Player ": "Spieler ",
       "Clear": "Leeren",
@@ -387,7 +386,8 @@
       "Button layout": "Tastenbelegung",
       "Configure": "Einrichten",
       "Click an action on the diagram, then press the physical button to bind.": "Aktion im Diagramm anklicken und dann die gewünschte Taste drücken.",
-      "Choose a device, assign players, then configure its button layout.": "Gerät und Spieler auswählen."
+      "Choose a device, assign players, then configure its button layout.": "Gerät und Spieler auswählen.",
+      "New version available. Close the game and open WiiCompiled Launcher to update. A Code.pul change requires a game rebuild.": "Neue Version verfügbar. Schließen Sie das Spiel und öffnen Sie WiiCompiled Launcher, um das Update durchzuführen. Eine Änderung an Code.pul erfordert einen erneuten Spielbuild."
     },
     "it": {
       "Advanced Options": "Opzioni avanzate",
@@ -443,7 +443,6 @@
       "Choose a public room. B: back.": "Scegli una stanza. B: indietro.",
       "Checking for updates...": "Ricerca aggiornamenti...",
       "Unable to check version.": "Impossibile verificare.",
-      "New version: the game must be rebuilt.": "Nuova versione: ricompilazione necessaria.",
       "Retro Rewind is up to date.": "Retro Rewind è aggiornato.",
       "Player ": "Giocatore ",
       "Clear": "Rimuovi",
@@ -484,7 +483,8 @@
       "Button layout": "Layout pulsanti",
       "Configure": "Configura",
       "Click an action on the diagram, then press the physical button to bind.": "Fai clic su un'azione e premi il pulsante fisico.",
-      "Choose a device, assign players, then configure its button layout.": "Scegli dispositivo e giocatore."
+      "Choose a device, assign players, then configure its button layout.": "Scegli dispositivo e giocatore.",
+      "New version available. Close the game and open WiiCompiled Launcher to update. A Code.pul change requires a game rebuild.": "Nuova versione disponibile. Chiudi il gioco e apri WiiCompiled Launcher per aggiornare. Se Code.pul cambia, sarà necessario ricompilare il gioco."
     },
     "nl": {
       "Advanced Options": "Geavanceerde opties",
@@ -540,7 +540,6 @@
       "Choose a public room. B: back.": "Kies een openbare kamer. B: terug.",
       "Checking for updates...": "Updates zoeken...",
       "Unable to check version.": "Versie controleren mislukt.",
-      "New version: the game must be rebuilt.": "Nieuwe versie: compileer het spel opnieuw.",
       "Retro Rewind is up to date.": "Retro Rewind is bijgewerkt.",
       "Player ": "Speler ",
       "Clear": "Wissen",
@@ -581,7 +580,8 @@
       "Button layout": "Knoppenindeling",
       "Configure": "Configureren",
       "Click an action on the diagram, then press the physical button to bind.": "Klik op een actie in het diagram en druk daarna op de fysieke knop om deze toe te wijzen.",
-      "Choose a device, assign players, then configure its button layout.": "Kies een apparaat, wijs spelers toe en stel daarna de knoppenindeling in."
+      "Choose a device, assign players, then configure its button layout.": "Kies een apparaat, wijs spelers toe en stel daarna de knoppenindeling in.",
+      "New version available. Close the game and open WiiCompiled Launcher to update. A Code.pul change requires a game rebuild.": "Nieuwe versie beschikbaar. Sluit het spel en open WiiCompiled Launcher om bij te werken. Als Code.pul verandert, moet het spel opnieuw worden gebouwd."
     },
     "cs": {
       "Advanced Options": "Pokročilé možnosti",
@@ -637,7 +637,6 @@
       "Choose a public room. B: back.": "Vyberte veřejnou místnost. B: zpět.",
       "Checking for updates...": "Hledání aktualizací...",
       "Unable to check version.": "Verzi nelze ověřit.",
-      "New version: the game must be rebuilt.": "Nová verze: hru je nutné znovu zkompilovat.",
       "Retro Rewind is up to date.": "Retro Rewind je aktuální.",
       "Player ": "Hráč ",
       "Clear": "Vymazat",
@@ -678,7 +677,8 @@
       "Button layout": "Rozložení tlačítek",
       "Configure": "Nastavit",
       "Click an action on the diagram, then press the physical button to bind.": "Klikněte na akci v diagramu a stisknutím fyzického tlačítka ji přiřaďte.",
-      "Choose a device, assign players, then configure its button layout.": "Vyberte zařízení, přiřaďte hráče a potom nastavte rozložení tlačítek."
+      "Choose a device, assign players, then configure its button layout.": "Vyberte zařízení, přiřaďte hráče a potom nastavte rozložení tlačítek.",
+      "New version available. Close the game and open WiiCompiled Launcher to update. A Code.pul change requires a game rebuild.": "Je k dispozici nová verze. Zavřete hru a otevřete WiiCompiled Launcher pro aktualizaci. Změna Code.pul vyžaduje nové sestavení hry."
     },
     "fi": {
       "Advanced Options": "Lisäasetukset",
@@ -734,7 +734,6 @@
       "Choose a public room. B: back.": "Valitse julkinen huone. B: takaisin.",
       "Checking for updates...": "Tarkistetaan päivityksiä...",
       "Unable to check version.": "Version tarkistus epäonnistui.",
-      "New version: the game must be rebuilt.": "Uusi versio: peli on käännettävä uudelleen.",
       "Retro Rewind is up to date.": "Retro Rewind on ajan tasalla.",
       "Player ": "Pelaaja ",
       "Clear": "Tyhjennä",
@@ -775,7 +774,8 @@
       "Button layout": "Painikeasettelu",
       "Configure": "Määritä",
       "Click an action on the diagram, then press the physical button to bind.": "Napsauta kaavion toimintoa ja määritä se painamalla ohjaimen fyysistä painiketta.",
-      "Choose a device, assign players, then configure its button layout.": "Valitse laite, määritä pelaajat ja aseta sitten painikeasettelu."
+      "Choose a device, assign players, then configure its button layout.": "Valitse laite, määritä pelaajat ja aseta sitten painikeasettelu.",
+      "New version available. Close the game and open WiiCompiled Launcher to update. A Code.pul change requires a game rebuild.": "Uusi versio on saatavilla. Sulje peli ja avaa WiiCompiled Launcher päivitystä varten. Code.pul-tiedoston muutos edellyttää pelin uudelleenkoontia."
     },
     "ru": {
       "Advanced Options": "Расширенные настройки",
@@ -831,7 +831,6 @@
       "Choose a public room. B: back.": "Выберите открытую комнату. B: назад.",
       "Checking for updates...": "Проверка обновлений...",
       "Unable to check version.": "Не удалось проверить версию.",
-      "New version: the game must be rebuilt.": "Новая версия: игру нужно собрать заново.",
       "Retro Rewind is up to date.": "Установлена последняя версия Retro Rewind.",
       "Player ": "Игрок ",
       "Clear": "Убрать",
@@ -872,7 +871,8 @@
       "Button layout": "Раскладка кнопок",
       "Configure": "Настроить",
       "Click an action on the diagram, then press the physical button to bind.": "Нажмите на действие на схеме, затем нажмите нужную кнопку на геймпаде.",
-      "Choose a device, assign players, then configure its button layout.": "Выберите устройство, назначьте игроков, затем настройте раскладку кнопок."
+      "Choose a device, assign players, then configure its button layout.": "Выберите устройство, назначьте игроков, затем настройте раскладку кнопок.",
+      "New version available. Close the game and open WiiCompiled Launcher to update. A Code.pul change requires a game rebuild.": "Доступна новая версия. Закройте игру и откройте WiiCompiled Launcher для обновления. Изменение Code.pul требует пересборки игры."
     },
     "tr": {
       "Advanced Options": "Gelişmiş ayarlar",
@@ -928,7 +928,6 @@
       "Choose a public room. B: back.": "Herkese açık bir oda seç. B: geri.",
       "Checking for updates...": "Güncellemeler denetleniyor...",
       "Unable to check version.": "Sürüm denetlenemedi.",
-      "New version: the game must be rebuilt.": "Yeni sürüm: oyun yeniden derlenmeli.",
       "Retro Rewind is up to date.": "Retro Rewind güncel.",
       "Player ": "Oyuncu ",
       "Clear": "Temizle",
@@ -969,7 +968,8 @@
       "Button layout": "Tuş düzeni",
       "Configure": "Yapılandır",
       "Click an action on the diagram, then press the physical button to bind.": "Diyagramdaki bir eyleme tıklayın, ardından atamak için oyun kumandasındaki düğmeye basın.",
-      "Choose a device, assign players, then configure its button layout.": "Bir cihaz seçin, oyuncuları atayın ve ardından tuş düzenini yapılandırın."
+      "Choose a device, assign players, then configure its button layout.": "Bir cihaz seçin, oyuncuları atayın ve ardından tuş düzenini yapılandırın.",
+      "New version available. Close the game and open WiiCompiled Launcher to update. A Code.pul change requires a game rebuild.": "Yeni sürüm mevcut. Güncellemek için oyunu kapatıp WiiCompiled Launcher'ı açın. Code.pul değişikliği oyunun yeniden derlenmesini gerektirir."
     },
     "es-419": {
       "Advanced Options": "Opciones avanzadas",
@@ -1025,7 +1025,6 @@
       "Choose a public room. B: back.": "Elige una sala pública. B: volver.",
       "Checking for updates...": "Buscando actualizaciones...",
       "Unable to check version.": "No se pudo comprobar la versión.",
-      "New version: the game must be rebuilt.": "Nueva versión: vuelve a compilar el juego.",
       "Retro Rewind is up to date.": "Retro Rewind está actualizado.",
       "Player ": "Jugador ",
       "Clear": "Vaciar",
@@ -1066,7 +1065,8 @@
       "Button layout": "Distribución de botones",
       "Configure": "Configurar",
       "Click an action on the diagram, then press the physical button to bind.": "Haz clic en una acción del diagrama y pulsa el botón físico para asignarla.",
-      "Choose a device, assign players, then configure its button layout.": "Elige un dispositivo, asigna los jugadores y configura su distribución de botones."
+      "Choose a device, assign players, then configure its button layout.": "Elige un dispositivo, asigna los jugadores y configura su distribución de botones.",
+      "New version available. Close the game and open WiiCompiled Launcher to update. A Code.pul change requires a game rebuild.": "Hay una nueva versión disponible. Cierra el juego y abre WiiCompiled Launcher para actualizar. Si cambia Code.pul, será necesario recompilar el juego."
     },
     "ca": {
       "Advanced Options": "Opcions avançades",
@@ -1122,7 +1122,6 @@
       "Choose a public room. B: back.": "Tria una sala pública. B: tornar.",
       "Checking for updates...": "Cercant actualitzacions...",
       "Unable to check version.": "No s'ha pogut comprovar la versió.",
-      "New version: the game must be rebuilt.": "Versió nova: cal recompilar el joc.",
       "Retro Rewind is up to date.": "Retro Rewind està actualitzat.",
       "Player ": "Jugador ",
       "Clear": "Buida",
@@ -1163,7 +1162,8 @@
       "Button layout": "Disposició dels botons",
       "Configure": "Configura",
       "Click an action on the diagram, then press the physical button to bind.": "Feu clic en una acció del diagrama i després premeu el botó físic per assignar-la.",
-      "Choose a device, assign players, then configure its button layout.": "Trieu un dispositiu, assigneu els jugadors i configureu la disposició dels botons."
+      "Choose a device, assign players, then configure its button layout.": "Trieu un dispositiu, assigneu els jugadors i configureu la disposició dels botons.",
+      "New version available. Close the game and open WiiCompiled Launcher to update. A Code.pul change requires a game rebuild.": "Hi ha una versió nova. Tanca el joc i obre WiiCompiled Launcher per actualitzar. Si canvia Code.pul, caldrà recompilar el joc."
     },
     "gl": {
       "Advanced Options": "Opcións avanzadas",
@@ -1219,7 +1219,6 @@
       "Choose a public room. B: back.": "Escolle unha sala pública. B: volver.",
       "Checking for updates...": "Buscando actualizacións...",
       "Unable to check version.": "Non se puido comprobar a versión.",
-      "New version: the game must be rebuilt.": "Nova versión: hai que recompilar o xogo.",
       "Retro Rewind is up to date.": "Retro Rewind está actualizado.",
       "Player ": "Xogador ",
       "Clear": "Baleirar",
@@ -1260,7 +1259,8 @@
       "Button layout": "Disposición dos botóns",
       "Configure": "Configurar",
       "Click an action on the diagram, then press the physical button to bind.": "Fai clic nunha acción do diagrama e preme o botón físico para asignala.",
-      "Choose a device, assign players, then configure its button layout.": "Escolle un dispositivo, asigna os xogadores e configura a disposición dos botóns."
+      "Choose a device, assign players, then configure its button layout.": "Escolle un dispositivo, asigna os xogadores e configura a disposición dos botóns.",
+      "New version available. Close the game and open WiiCompiled Launcher to update. A Code.pul change requires a game rebuild.": "Hai unha nova versión dispoñible. Pecha o xogo e abre WiiCompiled Launcher para actualizar. Se cambia Code.pul, haberá que recompilar o xogo."
     },
     "eu": {
       "Advanced Options": "Aukera aurreratuak",
@@ -1316,7 +1316,6 @@
       "Choose a public room. B: back.": "Aukeratu gela publiko bat. B: itzuli.",
       "Checking for updates...": "Eguneraketak bilatzen...",
       "Unable to check version.": "Ezin izan da bertsioa egiaztatu.",
-      "New version: the game must be rebuilt.": "Bertsio berria: jokoa berriro konpilatu behar da.",
       "Retro Rewind is up to date.": "Retro Rewind eguneratuta dago.",
       "Player ": "Jokalari ",
       "Clear": "Hustu",
@@ -1357,7 +1356,8 @@
       "Button layout": "Botoien diseinua",
       "Configure": "Konfiguratu",
       "Click an action on the diagram, then press the physical button to bind.": "Egin klik diagramako ekintza batean, eta sakatu dagokion botoi fisikoa esleitzeko.",
-      "Choose a device, assign players, then configure its button layout.": "Aukeratu gailu bat, esleitu jokalariak eta konfiguratu botoien diseinua."
+      "Choose a device, assign players, then configure its button layout.": "Aukeratu gailu bat, esleitu jokalariak eta konfiguratu botoien diseinua.",
+      "New version available. Close the game and open WiiCompiled Launcher to update. A Code.pul change requires a game rebuild.": "Bertsio berria dago. Itxi jokoa eta ireki WiiCompiled Launcher eguneratzeko. Code.pul aldatzen bada, jokoa berriro konpilatu beharko da."
     },
     "and_ES": {
       "Advanced Options": "Ôççionê abançâh",
@@ -1413,7 +1413,6 @@
       "Choose a public room. B: back.": "Elihe una çala pública. B: borbêh.",
       "Checking for updates...": "Bûccando âttualiçaçionê...",
       "Unable to check version.": "No çe pudo comprobâh la berçión.",
-      "New version: the game must be rebuilt.": "Nueba berçión: buerbe a compilâh er huego.",
       "Retro Rewind is up to date.": "Retro Rewind êttá âttualiçao.",
       "Player ": "Hugadôh ",
       "Clear": "Baçiâh",
@@ -1454,7 +1453,8 @@
       "Button layout": "Distribuçión de botónêh",
       "Configure": "Configuhâh",
       "Click an action on the diagram, then press the physical button to bind.": "Pîca en una aççión del diagrama y depuéh puça er botón físicco pa açínnalo.",
-      "Choose a device, assign players, then configure its button layout.": "Elihe un dîppoçitibo, açínna loh hugadôreh y configûra la distribuçión de botónêh."
+      "Choose a device, assign players, then configure its button layout.": "Elihe un dîppoçitibo, açínna loh hugadôreh y configûra la distribuçión de botónêh.",
+      "New version available. Close the game and open WiiCompiled Launcher to update. A Code.pul change requires a game rebuild.": "Ay una nueba berçión. Zierra er huego i abre WiiCompiled Launcher pa actualizâh. Si cambia Code.pul, abrá que recompilâh er huego."
     }
   }
 }

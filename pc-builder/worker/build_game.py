@@ -1,6 +1,6 @@
 """Local-only disc extraction and native build. Never uploads user files."""
 from pathlib import Path,PurePosixPath
-import argparse,hashlib,json,os,shutil,struct,subprocess,sys,time,urllib.request,zipfile
+import argparse,ctypes,hashlib,json,math,os,shutil,struct,subprocess,sys,time,urllib.request,zipfile
 sys.stdout.reconfigure(encoding='utf-8',errors='replace')
 sys.stderr.reconfigure(encoding='utf-8',errors='replace')
 os.environ['PYTHONUTF8']='1';os.environ['PYTHONIOENCODING']='utf-8'
@@ -220,17 +220,68 @@ def create_launcher(work,stage,log):
     run([bin/'x86_64-w64-mingw32-windres.exe',resource,work/'launcher-res.o'],work,log,'launcher-icon')
     run([bin/'x86_64-w64-mingw32-clang++.exe','-std=c++20','-O2','-static','-municode','-mwindows',HERE/'portable_launcher.cpp',work/'launcher-res.o','-lole32','-lshell32','-o',stage/'Mario Kart Wii.exe'],work,log,'launcher')
 
-def compile_native(work,log,jobs):
+def physical_memory_gib():
+    if os.name != 'nt':
+        return None,None
+    try:
+        class MemoryStatusEx(ctypes.Structure):
+            _fields_ = [
+                ('dwLength',ctypes.c_ulong),
+                ('dwMemoryLoad',ctypes.c_ulong),
+                ('ullTotalPhys',ctypes.c_ulonglong),
+                ('ullAvailPhys',ctypes.c_ulonglong),
+                ('ullTotalPageFile',ctypes.c_ulonglong),
+                ('ullAvailPageFile',ctypes.c_ulonglong),
+                ('ullTotalVirtual',ctypes.c_ulonglong),
+                ('ullAvailVirtual',ctypes.c_ulonglong),
+                ('ullAvailExtendedVirtual',ctypes.c_ulonglong)
+            ]
+        status=MemoryStatusEx()
+        status.dwLength=ctypes.sizeof(status)
+        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+            return None,None
+        unit=1024**3
+        return status.ullTotalPhys/unit,status.ullAvailPhys/unit
+    except Exception:
+        return None,None
+
+
+def choose_translated_jobs(cpu_count,manual_jobs,log):
+    if manual_jobs>0:
+        selected=max(1,min(cpu_count,manual_jobs))
+        log.write(f'Manual translated compilation limit: {selected} jobs\n')
+        return selected
+
+    total_gib,available_gib=physical_memory_gib()
+    if total_gib is None or available_gib is None:
+        selected=max(1,min(cpu_count,4))
+        log.write(f'RAM detection unavailable; using conservative fallback of {selected} translated compile jobs\n')
+        return selected
+
+    # Mirror the established LocalBuild.ps1 memory policy:
+    # reserve 2 GiB, then budget 0.5 GiB per translated C++ compilation.
+    total_limit=math.floor((total_gib-2.0)/0.5)
+    available_limit=math.floor((available_gib-2.0)/0.5)
+    selected=max(1,min(cpu_count,total_limit,available_limit))
+
+    log.write(
+        f'RAM-aware translated compile pool: {selected} jobs '
+        f'(total RAM {total_gib:.1f} GiB; available RAM {available_gib:.1f} GiB)\n'
+    )
+    return selected
+
+def compile_native(work,log,cpu_count,manual_jobs,global_jobs):
+    translated_jobs=choose_translated_jobs(cpu_count,manual_jobs,log)
     w=work/'Install/BuildWorkspace';t=work/'Install/Toolkit';bin=t/'llvm-mingw/bin';deps=w/'Dependencies';cmake=t/'CMake/bin/cmake.exe';ninja=t/'Ninja/ninja.exe';build=w/'native-build'
     os.environ['PATH']=os.pathsep.join([str(bin),str(t),os.path.join(os.environ['SystemRoot'],'System32'),os.environ['SystemRoot']])
     cache=build/'CMakeCache.txt'
     if cache.exists():
         home=next((s.split('=',1)[1] for s in cache.read_text(errors='replace').splitlines() if s.startswith('CMAKE_HOME_DIRECTORY:INTERNAL=')),None)
         if home and home.replace('\\','/').lower()!=(w/'runtime').as_posix().lower():remove_owned(build,work)
-    args=[cmake,'-S',w/'runtime','-B',build,'-G','Ninja',f'-DCMAKE_MAKE_PROGRAM={ninja.as_posix()}',f'-DCMAKE_C_COMPILER={(bin/"x86_64-w64-mingw32-clang.exe").as_posix()}',f'-DCMAKE_CXX_COMPILER={(bin/"x86_64-w64-mingw32-clang++.exe").as_posix()}',f'-DCMAKE_RC_COMPILER={(bin/"x86_64-w64-mingw32-windres.exe").as_posix()}','-DCMAKE_BUILD_TYPE=Release','-DCMAKE_SYSTEM_PROCESSOR=x86_64','-DAURORA_DAWN_PROVIDER=package','-DAURORA_SDL3_PROVIDER=vendor','-DCMAKE_POLICY_DEFAULT_CMP0168=NEW','-DFETCHCONTENT_FULLY_DISCONNECTED=ON','-DAWK:FILEPATH=',f'-DMKW_CPPWINRT_INCLUDE_DIR={(deps/"cppwinrt").as_posix()}',f'-DMKW_NATIVE_PREBUILT_DIR={(deps/"native_prebuilt").as_posix()}','-DMKW_USE_PREBUILT_RUNTIME=OFF',f'-DMKW_TRANSLATED_COMPILE_JOBS={jobs}','-DMKW_X86_CPU_PROFILE=v3']
+    args=[cmake,'-S',w/'runtime','-B',build,'-G','Ninja',f'-DCMAKE_MAKE_PROGRAM={ninja.as_posix()}',f'-DCMAKE_C_COMPILER={(bin/"x86_64-w64-mingw32-clang.exe").as_posix()}',f'-DCMAKE_CXX_COMPILER={(bin/"x86_64-w64-mingw32-clang++.exe").as_posix()}',f'-DCMAKE_RC_COMPILER={(bin/"x86_64-w64-mingw32-windres.exe").as_posix()}','-DCMAKE_BUILD_TYPE=Release','-DCMAKE_SYSTEM_PROCESSOR=x86_64','-DAURORA_DAWN_PROVIDER=package','-DAURORA_SDL3_PROVIDER=vendor','-DCMAKE_POLICY_DEFAULT_CMP0168=NEW','-DFETCHCONTENT_FULLY_DISCONNECTED=ON','-DAWK:FILEPATH=',f'-DMKW_CPPWINRT_INCLUDE_DIR={(deps/"cppwinrt").as_posix()}',f'-DMKW_NATIVE_PREBUILT_DIR={(deps/"native_prebuilt").as_posix()}','-DMKW_USE_PREBUILT_RUNTIME=OFF',f'-DMKW_TRANSLATED_COMPILE_JOBS={translated_jobs}','-DMKW_X86_CPU_PROFILE=v3']
     for p in sorted(deps.iterdir()):
         if p.is_dir() and p.name!='native_prebuilt':args.append(f'-DFETCHCONTENT_SOURCE_DIR_{p.name.upper()}={p.as_posix()}')
-    run(args,w,log,'configure');run([ninja,'-C',build,'RetroRewind.exe','-j',jobs],w,log,'compile')
+    run(args,w,log,'configure');run([ninja,'-C',build,'RetroRewind.exe','-j',global_jobs],w,log,'compile')
 
 def desktop_exe(launcher,directory,root):
     directory.mkdir(parents=True,exist_ok=True)
@@ -249,7 +300,16 @@ def main(options):
     if (dest/'GameData').exists() and not (dest/'mkwii-pc-install.json').exists():raise ValueError('El destino contiene otra instalación. Selecciona una carpeta nueva.')
     dest.mkdir(parents=True,exist_ok=True);actual_work=dest/'.mkwii-builder';actual_work.mkdir(exist_ok=True);(actual_work/'.mkwii-builder-workspace').touch();work=native_workspace(actual_work)
     cache=Path(options.cache_dir).resolve() if options.cache_dir else work/'downloads';log_path=work/'builder.log'
-    jobs=max(1,min(options.jobs,os.cpu_count() or 2));payload=HERE.parent
+    cpu_count=max(1,min(int(getattr(options,'cpu_count',0) or os.cpu_count() or 4),16))
+    manual_jobs=max(0,int(getattr(options,'jobs',0) or 0))
+    if manual_jobs:
+        manual_jobs=max(1,min(manual_jobs,cpu_count,16))
+        translator_threads=manual_jobs
+        global_jobs=manual_jobs
+    else:
+        translator_threads=cpu_count
+        global_jobs=cpu_count
+    payload=HERE.parent
     if shutil.disk_usage(dest).free<20*1024**3:raise ValueError('Se necesitan al menos 20 GiB libres para la compilación local.')
     with log_path.open('w',encoding='utf-8',buffering=1) as log:
         setup=download(PINS['setup'],cache,options.offline);prepare_setup(setup,work)
@@ -271,9 +331,9 @@ def main(options):
         from icon_from_disc import create
         create(data,work/'Install/BuildWorkspace/runtime/resources/MarioKartWii.ico')
         run([sys.executable,HERE/'build_aurora_patch.py',work],work,log,'graphics')
-        emit('translate','Traduciendo localmente el código de tu disco...',40);translate(work,log,jobs)
+        emit('translate','Traduciendo localmente el código de tu disco...',40);translate(work,log,translator_threads)
         emit('compile','Compilando el juego para Windows...',55)
-        compile_native(work,log,jobs)
+        compile_native(work,log,cpu_count,manual_jobs,global_jobs)
         emit('assets','Preparando menús e idiomas a partir de tu disco...',85)
         stage=work/'preview';remove_owned(stage,work);stage.mkdir();game=stage/'GameData'
         shutil.copytree(work/'Install/GameAssets',game/'Install/GameAssets');shutil.copytree(retro,game/'RetroRewind6')
@@ -314,7 +374,7 @@ def main(options):
 
 if __name__=='__main__':
     languages=json.loads((HERE/'locales/pack.json').read_text(encoding='utf-8'))['languages']
-    parser=argparse.ArgumentParser();parser.add_argument('--iso',required=True);parser.add_argument('--install-dir',required=True);parser.add_argument('--desktop-dir');parser.add_argument('--cache-dir');parser.add_argument('--jobs',type=int,default=4);parser.add_argument('--language',choices=languages,default='es');parser.add_argument('--offline',action='store_true')
+    parser=argparse.ArgumentParser();parser.add_argument('--iso',required=True);parser.add_argument('--install-dir',required=True);parser.add_argument('--desktop-dir');parser.add_argument('--cache-dir');parser.add_argument('--jobs',type=int,default=0);parser.add_argument('--cpu-count',type=int,default=0);parser.add_argument('--language',choices=languages,default='es');parser.add_argument('--offline',action='store_true')
     try:main(parser.parse_args())
     except Exception as e:
         import traceback
